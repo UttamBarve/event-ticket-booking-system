@@ -1,4 +1,3 @@
-@'
 # Event Ticket Booking System
 
 A full-stack event ticket booking application that enables
@@ -23,4 +22,3 @@ the Red-Green-Refactor cycle.
 ## Project Status
 
 Development in progress.
-'@ | Set-Content -Encoding utf8 README.md
