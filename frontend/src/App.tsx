@@ -5,6 +5,7 @@ import { useAuth } from "./context/auth-context";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import EventsPage from "./pages/EventsPage";
+import MyBookingsPage from "./pages/MyBookingsPage";
 
 function App() {
   const { user } = useAuth();
@@ -30,10 +31,8 @@ function App() {
 
           <Route element={<RequireAuth />}>
             <Route path="/events" element={<EventsPage />} />
-            <Route
-              path="/bookings"
-              element={<h2 className="text-2xl font-bold">My Bookings</h2>}
-            />
+
+            <Route path="/bookings" element={<MyBookingsPage />} />
           </Route>
 
           <Route element={<RequireAuth adminOnly />}>
