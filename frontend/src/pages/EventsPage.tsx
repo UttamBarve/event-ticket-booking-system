@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import EventCard from "../components/EventCard";
+import EventFilters from "../components/EventFilters";
 import { useAuth } from "../context/auth-context";
 import type { Event, EventsResponse } from "../types/event";
 import { getFormError } from "../utils/form-error";
@@ -16,6 +17,7 @@ export default function EventsPage() {
     status: "loading",
   });
 
+  const [requestPath, setRequestPath] = useState("/events");
   const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
@@ -24,7 +26,7 @@ export default function EventsPage() {
 
     async function loadEvents() {
       try {
-        const response = await request<EventsResponse>("/events", {
+        const response = await request<EventsResponse>(requestPath, {
           signal: controller.signal,
         });
 
@@ -54,11 +56,16 @@ export default function EventsPage() {
       active = false;
       controller.abort();
     };
-  }, [request, retryCount]);
+  }, [request, requestPath, retryCount]);
 
   function retry() {
     setState({ status: "loading" });
     setRetryCount((current) => current + 1);
+  }
+
+  function applyFilters(path: string) {
+    setRequestPath(path);
+    retry();
   }
 
   return (
@@ -70,6 +77,8 @@ export default function EventsPage() {
           Discover upcoming events and find your next experience.
         </p>
       </div>
+
+      <EventFilters onApply={applyFilters} />
 
       {state.status === "loading" && (
         <div
@@ -104,7 +113,7 @@ export default function EventsPage() {
             </p>
 
             <p className="mt-2 text-sm text-slate-500">
-              Please check again later.
+              Try adjusting your filters or check again later.
             </p>
           </div>
         ) : (
