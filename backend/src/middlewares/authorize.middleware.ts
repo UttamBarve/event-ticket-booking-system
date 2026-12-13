@@ -4,9 +4,23 @@ import type { AuthenticatedUser } from "./auth.middleware";
 export function authorize(
   ...allowedRoles: AuthenticatedUser["role"][]
 ): RequestHandler {
-  return (_req, res) => {
-    res.status(501).json({
-      message: "Authorization not implemented",
-    });
+  return (req, res, next) => {
+    if (!req.auth) {
+      res.status(401).json({
+        message: "Authentication required",
+      });
+
+      return;
+    }
+
+    if (!allowedRoles.includes(req.auth.role)) {
+      res.status(403).json({
+        message: "Access forbidden",
+      });
+
+      return;
+    }
+
+    next();
   };
 }
