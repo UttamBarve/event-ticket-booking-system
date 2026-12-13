@@ -1535,4 +1535,197 @@ describe("Events API", () => {
       expect(updated?.seatsAvailable).toBe(150);
     });
   });
+  describe("Concurrent inventory regression", () => {
+    async function seedEvent(seatsAvailable = 10) {
+      return Event.create({
+        ...validEvent,
+        eventCode: "RACE001",
+        dateTime: new Date(Date.now() + 86400000),
+        seatsAvailable,
+      });
+    }
+
+    function book(eventId: string, tickets: number) {
+      return request(app)
+        .post(`/api/events/${eventId}/book`)
+        .set("Authorization", `Bearer ${userToken}`)
+        .send({ tickets });
+    }
+
+    function cancel(bookingId: string) {
+      return request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set("Authorization", `Bearer ${userToken}`);
+    }
+
+    function addSeats(eventId: string, seats: number) {
+      return request(app)
+        .post(`/api/events/${eventId}/add-seats`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ seats });
+    }
+
+    function deleteEvent(eventId: string) {
+      return request(app)
+        .delete(`/api/events/${eventId}`)
+        .set("Authorization", `Bearer ${adminToken}`);
+    }
+
+    function bookings() {
+      return mongoose.connection.collection("bookings");
+    }
+
+    it("maintains consistency during simultaneous booking and event deletion", async () => {
+      const event = await seedEvent();
+
+      const [bookingResponse, deletionResponse] = await Promise.all([
+        book(event.id, 3),
+        deleteEvent(event.id),
+      ]);
+
+      const storedEvent = await Event.findById(event.id);
+
+      const confirmedBookings = await bookings().countDocuments({
+        event: event._id,
+        status: "confirmed",
+      });
+
+      expect([
+        [201, 409],
+        [404, 200],
+      ]).toContainEqual([bookingResponse.status, deletionResponse.status]);
+
+      if (bookingResponse.status === 201) {
+        expect(storedEvent?.seatsAvailable).toBe(7);
+        expect(confirmedBookings).toBe(1);
+      } else {
+        expect(storedEvent).toBeNull();
+        expect(confirmedBookings).toBe(0);
+      }
+    });
+
+    it("preserves inventory during simultaneous booking and seat addition", async () => {
+      const event = await seedEvent(5);
+
+      const [bookingResponse, additionResponse] = await Promise.all([
+        book(event.id, 3),
+        addSeats(event.id, 4),
+      ]);
+
+      expect(bookingResponse.status).toBe(201);
+      expect(additionResponse.status).toBe(200);
+
+      const updated = await Event.findById(event.id);
+
+      expect(updated?.seatsAvailable).toBe(6);
+
+      expect(
+        await bookings().countDocuments({
+          event: event._id,
+          status: "confirmed",
+        }),
+      ).toBe(1);
+    });
+
+    it("preserves inventory during simultaneous booking and cancellation", async () => {
+      const event = await seedEvent();
+
+      const original = await book(event.id, 3);
+
+      expect(original.status).toBe(201);
+
+      const [bookingResponse, cancellationResponse] = await Promise.all([
+        book(event.id, 4),
+        cancel(original.body.booking.id),
+      ]);
+
+      expect(bookingResponse.status).toBe(201);
+      expect(cancellationResponse.status).toBe(200);
+
+      const updated = await Event.findById(event.id);
+
+      expect(updated?.seatsAvailable).toBe(6);
+
+      expect(
+        await bookings().countDocuments({
+          event: event._id,
+          status: "confirmed",
+        }),
+      ).toBe(1);
+
+      expect(
+        await bookings().countDocuments({
+          event: event._id,
+          status: "cancelled",
+        }),
+      ).toBe(1);
+    });
+
+    it("preserves booking history during simultaneous cancellation and deletion", async () => {
+      const event = await seedEvent();
+
+      const original = await book(event.id, 3);
+
+      expect(original.status).toBe(201);
+
+      const [cancellationResponse, deletionResponse] = await Promise.all([
+        cancel(original.body.booking.id),
+        deleteEvent(event.id),
+      ]);
+
+      expect(cancellationResponse.status).toBe(200);
+      expect([200, 409]).toContain(deletionResponse.status);
+
+      const stored = await bookings().findOne({
+        _id: new mongoose.Types.ObjectId(original.body.booking.id),
+      });
+
+      expect(stored?.status).toBe("cancelled");
+      expect(stored?.totalPrice).toBe(149700);
+      expect(stored?.eventSnapshot.name).toBe(validEvent.name);
+
+      const updated = await Event.findById(event.id);
+
+      if (deletionResponse.status === 200) {
+        expect(updated).toBeNull();
+      } else {
+        expect(updated?.seatsAvailable).toBe(10);
+      }
+    });
+
+    it("maintains correct inventory under multiple simultaneous booking requests", async () => {
+      const event = await seedEvent();
+
+      const responses = await Promise.all(
+        Array.from({ length: 8 }, () => book(event.id, 2)),
+      );
+
+      const successful = responses.filter(
+        (response) => response.status === 201,
+      );
+
+      const rejected = responses.filter((response) => response.status === 409);
+
+      expect(successful).toHaveLength(5);
+      expect(rejected).toHaveLength(3);
+
+      const updated = await Event.findById(event.id);
+
+      expect(updated?.seatsAvailable).toBe(0);
+
+      expect(
+        await bookings().countDocuments({
+          event: event._id,
+          status: "confirmed",
+          tickets: 2,
+        }),
+      ).toBe(5);
+
+      expect(
+        await bookings().countDocuments({
+          event: event._id,
+        }),
+      ).toBe(5);
+    });
+  });
 });
