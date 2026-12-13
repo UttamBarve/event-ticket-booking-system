@@ -7,7 +7,9 @@ import { createBookingSchema } from "../validators/booking.validator";
 import {
   createBooking,
   getUserBookings,
+  cancelBooking,
   BookingConflictError,
+  BookingNotFoundError,
 } from "../services/booking.service";
 
 import { EventNotFoundError } from "../services/event.service";
@@ -99,6 +101,55 @@ export async function getMyBookings(
       bookings,
     });
   } catch {
+    res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+}
+
+export async function cancel(req: Request, res: Response): Promise<void> {
+  if (!req.auth) {
+    res.status(401).json({
+      message: "Authentication required",
+    });
+
+    return;
+  }
+
+  const bookingId = req.params.id;
+
+  if (typeof bookingId !== "string" || !isObjectIdOrHexString(bookingId)) {
+    res.status(400).json({
+      message: "Invalid booking ID",
+    });
+
+    return;
+  }
+
+  try {
+    const booking = await cancelBooking(req.auth.userId, bookingId);
+
+    res.status(200).json({
+      message: "Booking cancelled successfully",
+      booking,
+    });
+  } catch (error: unknown) {
+    if (error instanceof BookingNotFoundError) {
+      res.status(404).json({
+        message: error.message,
+      });
+
+      return;
+    }
+
+    if (error instanceof BookingConflictError) {
+      res.status(409).json({
+        message: error.message,
+      });
+
+      return;
+    }
+
     res.status(500).json({
       message: "Internal server error",
     });

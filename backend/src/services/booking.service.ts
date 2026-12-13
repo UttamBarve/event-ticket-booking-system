@@ -123,3 +123,80 @@ export async function getUserBookings(userId: string) {
 
   return bookings.map(toBookingResponse);
 }
+
+export class BookingNotFoundError extends Error {
+  constructor() {
+    super("Booking not found");
+    this.name = "BookingNotFoundError";
+  }
+}
+
+export async function cancelBooking(userId: string, bookingId: string) {
+  return Event.db.transaction(async (session) => {
+    const booking = await Booking.findOne({
+      _id: bookingId,
+      user: userId,
+    }).session(session);
+
+    if (!booking) {
+      throw new BookingNotFoundError();
+    }
+
+    if (booking.status !== "confirmed") {
+      throw new BookingConflictError("Booking has already been cancelled");
+    }
+
+    const event = await Event.findOneAndUpdate(
+      {
+        _id: booking.event,
+
+        dateTime: {
+          $gt: new Date(),
+        },
+
+        seatsAvailable: {
+          $lte: Number.MAX_SAFE_INTEGER - booking.tickets,
+        },
+      },
+      {
+        $inc: {
+          seatsAvailable: booking.tickets,
+        },
+      },
+      {
+        new: true,
+        session,
+      },
+    );
+
+    if (!event) {
+      throw new BookingConflictError(
+        "Cannot cancel booking: event has started, is unavailable, or seat limit would be exceeded",
+      );
+    }
+
+    const cancelledBooking = await Booking.findOneAndUpdate(
+      {
+        _id: bookingId,
+        user: userId,
+        status: "confirmed",
+      },
+      {
+        $set: {
+          status: "cancelled",
+        },
+      },
+      {
+        new: true,
+        runValidators: true,
+        session,
+      },
+    );
+
+    if (!cancelledBooking) {
+      throw new BookingConflictError("Booking has already been cancelled");
+    }
+
+    return toBookingResponse(cancelledBooking);
+  });
+}
