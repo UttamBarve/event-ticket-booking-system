@@ -5,6 +5,7 @@ import {
   getUpcoming,
   update,
   remove,
+  search,
 } from "../controllers/event.controller";
 
 import { authenticate } from "../middlewares/auth.middleware";
@@ -14,6 +15,8 @@ export default function createEventRoutes(jwtSecret?: string) {
   const router = Router();
 
   router.get("/", authenticate(jwtSecret), getUpcoming);
+
+  router.get("/search", authenticate(jwtSecret), search);
 
   router.post("/", authenticate(jwtSecret), authorize("admin"), create);
 

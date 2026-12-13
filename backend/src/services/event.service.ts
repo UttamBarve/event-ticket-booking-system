@@ -1,10 +1,11 @@
-import type { HydratedDocument, InferSchemaType } from "mongoose";
+import type { FilterQuery, HydratedDocument, InferSchemaType } from "mongoose";
 
 import { Event } from "../models/event.model";
 
 import type {
   CreateEventInput,
   UpdateEventInput,
+  SearchEventsInput,
 } from "../validators/event.validator";
 
 type EventDocument = HydratedDocument<InferSchemaType<typeof Event.schema>>;
@@ -69,11 +70,43 @@ export async function createEvent(input: CreateEventInput) {
     handleDuplicateEventCode(error);
   }
 }
+function literalSearch(value: string): RegExp {
+  const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-export async function getUpcomingEvents() {
-  const events = await Event.find({
-    dateTime: { $gt: new Date() },
-  }).sort({ dateTime: 1 });
+  return new RegExp(escaped, "i");
+}
+
+export async function getUpcomingEvents(filters: SearchEventsInput = {}) {
+  const query: FilterQuery<InferSchemaType<typeof Event.schema>> = {
+    dateTime: {
+      $gt: new Date(),
+      ...(filters.fromDate ? { $gte: filters.fromDate } : {}),
+      ...(filters.toDate ? { $lte: filters.toDate } : {}),
+    },
+  };
+
+  if (filters.name) {
+    query.name = literalSearch(filters.name);
+  }
+
+  if (filters.venue) {
+    query.venue = literalSearch(filters.venue);
+  }
+
+  if (filters.category) {
+    query.category = literalSearch(filters.category);
+  }
+
+  if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+    query.ticketPrice = {
+      ...(filters.minPrice !== undefined ? { $gte: filters.minPrice } : {}),
+      ...(filters.maxPrice !== undefined ? { $lte: filters.maxPrice } : {}),
+    };
+  }
+
+  const events = await Event.find(query).sort({
+    dateTime: 1,
+  });
 
   return events.map(toEventResponse);
 }

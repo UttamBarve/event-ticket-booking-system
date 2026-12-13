@@ -67,3 +67,55 @@ export const updateEventSchema = z
   });
 
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+const searchPriceSchema = z
+  .string()
+  .regex(/^\d+$/, {
+    message: "Price must be a non-negative integer",
+  })
+  .transform(Number)
+  .refine(Number.isSafeInteger, {
+    message: "Price exceeds the supported integer range",
+  });
+
+const searchDateSchema = z
+  .string()
+  .datetime({ offset: true })
+  .transform((value) => new Date(value));
+
+export const searchEventsSchema = z
+  .object({
+    name: z.string().trim().min(1).max(150).optional(),
+
+    venue: z.string().trim().min(1).max(200).optional(),
+
+    category: z.string().trim().min(1).max(100).optional(),
+
+    fromDate: searchDateSchema.optional(),
+
+    toDate: searchDateSchema.optional(),
+
+    minPrice: searchPriceSchema.optional(),
+
+    maxPrice: searchPriceSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (data) => !data.fromDate || !data.toDate || data.fromDate <= data.toDate,
+    {
+      message: "Starting date must not exceed ending date",
+      path: ["toDate"],
+    },
+  )
+  .refine(
+    (data) =>
+      data.minPrice === undefined ||
+      data.maxPrice === undefined ||
+      data.minPrice <= data.maxPrice,
+    {
+      message: "Minimum price must not exceed maximum price",
+      path: ["maxPrice"],
+    },
+  );
+
+export type SearchEventsInput = z.infer<typeof searchEventsSchema>;

@@ -1,11 +1,10 @@
 import type { Request, Response } from "express";
 import { isObjectIdOrHexString } from "mongoose";
-
 import {
   createEventSchema,
   updateEventSchema,
+  searchEventsSchema,
 } from "../validators/event.validator";
-
 import {
   createEvent,
   getUpcomingEvents,
@@ -132,6 +131,30 @@ export async function remove(req: Request, res: Response): Promise<void> {
     res.status(200).json({
       message: "Event deleted successfully",
     });
+  } catch (error: unknown) {
+    handleEventError(error, res);
+  }
+}
+
+export async function search(req: Request, res: Response): Promise<void> {
+  const validation = searchEventsSchema.safeParse(req.query);
+
+  if (!validation.success) {
+    res.status(400).json({
+      message: "Validation failed",
+      errors: validation.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+
+    return;
+  }
+
+  try {
+    const events = await getUpcomingEvents(validation.data);
+
+    res.status(200).json({ events });
   } catch (error: unknown) {
     handleEventError(error, res);
   }
