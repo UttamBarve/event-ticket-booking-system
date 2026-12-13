@@ -509,4 +509,194 @@ describe("Events API", () => {
       expect(booking?.status).toBe("cancelled");
     });
   });
+  describe("Event search and filtering", () => {
+    const baseTime = Date.now();
+
+    function dateAfter(days: number) {
+      return new Date(baseTime + days * 86400000);
+    }
+
+    beforeEach(async () => {
+      await Event.create([
+        {
+          ...validEvent,
+          eventCode: "SEARCH001",
+          name: "Music Festival",
+          venue: "Mumbai",
+          category: "Music",
+          dateTime: dateAfter(1),
+          ticketPrice: 20000,
+        },
+        {
+          ...validEvent,
+          eventCode: "SEARCH002",
+          name: "Technology Conference",
+          venue: "Pune",
+          category: "Technology",
+          dateTime: dateAfter(2),
+          ticketPrice: 50000,
+        },
+        {
+          ...validEvent,
+          eventCode: "SEARCH003",
+          name: "Music Night (Live)",
+          venue: "Pune",
+          category: "Music",
+          dateTime: dateAfter(3),
+          ticketPrice: 80000,
+        },
+        {
+          ...validEvent,
+          eventCode: "SEARCH004",
+          name: "Past Music Festival",
+          venue: "Mumbai",
+          category: "Music",
+          dateTime: dateAfter(-1),
+          ticketPrice: 10000,
+        },
+      ]);
+    });
+
+    function eventCodes(events: { eventCode: string }[]) {
+      return events.map((event) => event.eventCode);
+    }
+
+    it.each([
+      ["name", "MUSIC", ["SEARCH001", "SEARCH003"]],
+      ["venue", "pune", ["SEARCH002", "SEARCH003"]],
+      ["category", "tech", ["SEARCH002"]],
+    ])("searches events by %s", async (field, value, expected) => {
+      const response = await request(app)
+        .get("/api/events/search")
+        .set("Authorization", `Bearer ${userToken}`)
+        .query({ [field]: value });
+
+      expect(response.status).toBe(200);
+      expect(eventCodes(response.body.events)).toEqual(expected);
+    });
+
+    it("treats regular expression characters as literal text", async () => {
+      const response = await request(app)
+        .get("/api/events/search")
+        .set("Authorization", `Bearer ${userToken}`)
+        .query({ name: "(Live)" });
+
+      expect(response.status).toBe(200);
+      expect(eventCodes(response.body.events)).toEqual(["SEARCH003"]);
+
+      const wildcardResponse = await request(app)
+        .get("/api/events/search")
+        .set("Authorization", `Bearer ${userToken}`)
+        .query({ name: ".*" });
+
+      expect(wildcardResponse.status).toBe(200);
+      expect(wildcardResponse.body.events).toEqual([]);
+    });
+
+    it("filters events by an inclusive date range", async () => {
+      const response = await request(app)
+        .get("/api/events/search")
+        .set("Authorization", `Bearer ${userToken}`)
+        .query({
+          fromDate: dateAfter(1).toISOString(),
+          toDate: dateAfter(2).toISOString(),
+        });
+
+      expect(response.status).toBe(200);
+      expect(eventCodes(response.body.events)).toEqual([
+        "SEARCH001",
+        "SEARCH002",
+      ]);
+    });
+
+    it("filters events by an inclusive price range", async () => {
+      const response = await request(app)
+        .get("/api/events/search")
+        .set("Authorization", `Bearer ${userToken}`)
+        .query({
+          minPrice: 20000,
+          maxPrice: 50000,
+        });
+
+      expect(response.status).toBe(200);
+      expect(eventCodes(response.body.events)).toEqual([
+        "SEARCH001",
+        "SEARCH002",
+      ]);
+    });
+
+    it("combines multiple filters using AND conditions", async () => {
+      const response = await request(app)
+        .get("/api/events/search")
+        .set("Authorization", `Bearer ${userToken}`)
+        .query({
+          category: "music",
+          venue: "pune",
+          minPrice: 50000,
+        });
+
+      expect(response.status).toBe(200);
+      expect(eventCodes(response.body.events)).toEqual(["SEARCH003"]);
+    });
+
+    it("returns an empty array when no events match", async () => {
+      const response = await request(app)
+        .get("/api/events/search")
+        .set("Authorization", `Bearer ${userToken}`)
+        .query({ name: "Nonexistent Event" });
+
+      expect(response.status).toBe(200);
+      expect(response.body.events).toEqual([]);
+    });
+
+    it("returns all upcoming events chronologically without filters", async () => {
+      const response = await request(app)
+        .get("/api/events/search")
+        .set("Authorization", `Bearer ${userToken}`);
+
+      expect(response.status).toBe(200);
+      expect(eventCodes(response.body.events)).toEqual([
+        "SEARCH001",
+        "SEARCH002",
+        "SEARCH003",
+      ]);
+    });
+
+    it("allows administrators to search events", async () => {
+      const response = await request(app)
+        .get("/api/events/search")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .query({ category: "music" });
+
+      expect(response.status).toBe(200);
+      expect(response.body.events).toHaveLength(2);
+    });
+
+    it("rejects unauthenticated search requests", async () => {
+      const response = await request(app).get("/api/events/search");
+
+      expect(response.status).toBe(401);
+    });
+
+    it.each([
+      ["invalid date", "fromDate=invalid"],
+      [
+        "reversed date range",
+        `fromDate=${dateAfter(3).toISOString()}&toDate=${dateAfter(1).toISOString()}`,
+      ],
+      ["negative price", "minPrice=-100"],
+      ["fractional price", "minPrice=10.5"],
+      ["unsafe integer price", "maxPrice=9007199254740992"],
+      ["reversed price range", "minPrice=50000&maxPrice=10000"],
+      ["repeated parameter", "name=music&name=technology"],
+      ["unexpected parameter", "unknown=value"],
+      ["empty search text", "name=%20"],
+    ])("rejects searches with %s", async (_label, query) => {
+      const response = await request(app)
+        .get(`/api/events/search?${query}`)
+        .set("Authorization", `Bearer ${userToken}`);
+
+      expect(response.status).toBe(400);
+    });
+  });
 });
