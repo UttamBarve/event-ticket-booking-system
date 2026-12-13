@@ -1147,4 +1147,234 @@ describe("Events API", () => {
       expect(response.body.bookings[0].id).toBe(adminBooking.id);
     });
   });
+  describe("Booking cancellation", () => {
+    const otherUserId = "507f1f77bcf86cd799439012";
+
+    function createOtherToken(role: "user" | "admin") {
+      return jwt.sign({ role }, testSecret, {
+        subject: otherUserId,
+        expiresIn: "1h",
+        algorithm: "HS256",
+      });
+    }
+
+    async function seedBooking() {
+      const event = await Event.create({
+        ...validEvent,
+        eventCode: "CANCEL001",
+        seatsAvailable: 10,
+      });
+
+      const response = await request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set("Authorization", `Bearer ${userToken}`)
+        .send({ tickets: 3 });
+
+      expect(response.status).toBe(201);
+
+      return {
+        event,
+        booking: response.body.booking,
+      };
+    }
+
+    function cancel(bookingId: string, token = userToken) {
+      return request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set("Authorization", `Bearer ${token}`);
+    }
+
+    function bookings() {
+      return mongoose.connection.collection("bookings");
+    }
+
+    it("cancels a booking and restores its seats", async () => {
+      const { event, booking } = await seedBooking();
+
+      const response = await cancel(booking.id);
+
+      expect(response.status).toBe(200);
+
+      expect(response.body.booking).toMatchObject({
+        id: booking.id,
+        status: "cancelled",
+        tickets: 3,
+        ticketPrice: 49900,
+        totalPrice: 149700,
+      });
+
+      const updatedEvent = await Event.findById(event.id);
+
+      expect(updatedEvent?.seatsAvailable).toBe(10);
+
+      const storedBooking = await bookings().findOne({
+        _id: new mongoose.Types.ObjectId(booking.id),
+      });
+
+      expect(storedBooking?.status).toBe("cancelled");
+      expect(await bookings().countDocuments()).toBe(1);
+    });
+
+    it("rejects unauthenticated cancellation requests", async () => {
+      const { booking } = await seedBooking();
+
+      const response = await request(app).post(
+        `/api/bookings/${booking.id}/cancel`,
+      );
+
+      expect(response.status).toBe(401);
+    });
+
+    it.each(["user", "admin"] as const)(
+      "prevents another %s from cancelling a booking",
+      async (role) => {
+        const { event, booking } = await seedBooking();
+
+        const response = await cancel(booking.id, createOtherToken(role));
+
+        expect(response.status).toBe(404);
+
+        const unchanged = await Event.findById(event.id);
+
+        expect(unchanged?.seatsAvailable).toBe(7);
+
+        const stored = await bookings().findOne({
+          _id: new mongoose.Types.ObjectId(booking.id),
+        });
+
+        expect(stored?.status).toBe("confirmed");
+      },
+    );
+
+    it("rejects invalid booking IDs", async () => {
+      const response = await cancel("invalid-id");
+
+      expect(response.status).toBe(400);
+    });
+
+    it("returns 404 for nonexistent bookings", async () => {
+      const id = new mongoose.Types.ObjectId().toString();
+
+      const response = await cancel(id);
+
+      expect(response.status).toBe(404);
+    });
+
+    it("prevents repeated cancellation", async () => {
+      const { event, booking } = await seedBooking();
+
+      const first = await cancel(booking.id);
+      const second = await cancel(booking.id);
+
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(409);
+
+      const updated = await Event.findById(event.id);
+
+      expect(updated?.seatsAvailable).toBe(10);
+    });
+
+    it("prevents cancellation after the event has started", async () => {
+      const { event, booking } = await seedBooking();
+
+      await Event.findByIdAndUpdate(event.id, {
+        dateTime: new Date("2000-01-01T10:00:00Z"),
+      });
+
+      const response = await cancel(booking.id);
+
+      expect(response.status).toBe(409);
+
+      const unchanged = await Event.findById(event.id);
+
+      expect(unchanged?.seatsAvailable).toBe(7);
+
+      const stored = await bookings().findOne({
+        _id: new mongoose.Types.ObjectId(booking.id),
+      });
+
+      expect(stored?.status).toBe("confirmed");
+    });
+
+    it("prevents simultaneous double cancellation", async () => {
+      const { event, booking } = await seedBooking();
+
+      const responses = await Promise.all([
+        cancel(booking.id),
+        cancel(booking.id),
+      ]);
+
+      const statuses = responses.map((response) => response.status).sort();
+
+      expect(statuses).toEqual([200, 409]);
+
+      const updated = await Event.findById(event.id);
+
+      expect(updated?.seatsAvailable).toBe(10);
+
+      const stored = await bookings().findOne({
+        _id: new mongoose.Types.ObjectId(booking.id),
+      });
+
+      expect(stored?.status).toBe("cancelled");
+    });
+
+    it("prevents seat restoration beyond the safe integer limit", async () => {
+      const { event, booking } = await seedBooking();
+
+      await Event.findByIdAndUpdate(event.id, {
+        seatsAvailable: Number.MAX_SAFE_INTEGER,
+      });
+
+      const response = await cancel(booking.id);
+
+      expect(response.status).toBe(409);
+
+      const unchanged = await Event.findById(event.id);
+
+      expect(unchanged?.seatsAvailable).toBe(Number.MAX_SAFE_INTEGER);
+
+      const stored = await bookings().findOne({
+        _id: new mongoose.Types.ObjectId(booking.id),
+      });
+
+      expect(stored?.status).toBe("confirmed");
+    });
+
+    it("rolls back seat restoration when booking status update fails", async () => {
+      const { event, booking } = await seedBooking();
+
+      await bookings().insertOne({
+        event: event._id,
+        user: new mongoose.Types.ObjectId(),
+        status: "cancelled",
+      });
+
+      const indexName = await bookings().createIndex(
+        { status: 1 },
+        {
+          unique: true,
+          name: "test_only_unique_booking_status",
+        },
+      );
+
+      try {
+        const response = await cancel(booking.id);
+
+        expect(response.status).toBe(500);
+
+        const unchanged = await Event.findById(event.id);
+
+        expect(unchanged?.seatsAvailable).toBe(7);
+
+        const stored = await bookings().findOne({
+          _id: new mongoose.Types.ObjectId(booking.id),
+        });
+
+        expect(stored?.status).toBe("confirmed");
+      } finally {
+        await bookings().dropIndex(indexName);
+      }
+    });
+  });
 });
