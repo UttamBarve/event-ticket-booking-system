@@ -50,6 +50,7 @@ describe("Events API", () => {
 
   beforeEach(async () => {
     await mongoose.connection.collection("events").deleteMany({});
+    await mongoose.connection.collection("bookings").deleteMany({});
   });
 
   afterAll(async () => {
@@ -275,6 +276,237 @@ describe("Events API", () => {
       expect(response.status).toBe(200);
       expect(response.body.events).toHaveLength(1);
       expect(response.body.events[0].seatsAvailable).toBe(0);
+    });
+  });
+  describe("Event update", () => {
+    async function seedEvent(eventCode = "EVT101") {
+      return Event.create({
+        ...validEvent,
+        eventCode,
+      });
+    }
+
+    it("allows administrators to update event details", async () => {
+      const event = await seedEvent();
+
+      const response = await request(app)
+        .put(`/api/events/${event.id}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          name: "Updated Music Festival",
+          ticketPrice: 59900,
+        });
+
+      expect(response.status).toBe(200);
+
+      expect(response.body.event).toMatchObject({
+        id: event.id,
+        name: "Updated Music Festival",
+        ticketPrice: 59900,
+        seatsAvailable: 100,
+      });
+
+      const updated = await Event.findById(event.id);
+
+      expect(updated?.name).toBe("Updated Music Festival");
+      expect(updated?.ticketPrice).toBe(59900);
+      expect(updated?.seatsAvailable).toBe(100);
+    });
+
+    it("rejects unauthenticated event updates", async () => {
+      const event = await seedEvent();
+
+      const response = await request(app)
+        .put(`/api/events/${event.id}`)
+        .send({ name: "Updated Event" });
+
+      expect(response.status).toBe(401);
+    });
+
+    it("prevents regular users from updating events", async () => {
+      const event = await seedEvent();
+
+      const response = await request(app)
+        .put(`/api/events/${event.id}`)
+        .set("Authorization", `Bearer ${userToken}`)
+        .send({ name: "Updated Event" });
+
+      expect(response.status).toBe(403);
+    });
+
+    it("rejects invalid event IDs", async () => {
+      const response = await request(app)
+        .put("/api/events/invalid-id")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ name: "Updated Event" });
+
+      expect(response.status).toBe(400);
+    });
+
+    it("returns 404 when the event does not exist", async () => {
+      const id = new mongoose.Types.ObjectId().toString();
+
+      const response = await request(app)
+        .put(`/api/events/${id}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ name: "Updated Event" });
+
+      expect(response.status).toBe(404);
+    });
+
+    it("rejects duplicate event codes", async () => {
+      await seedEvent("EVT101");
+      const event = await seedEvent("EVT102");
+
+      const response = await request(app)
+        .put(`/api/events/${event.id}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ eventCode: " evt101 " });
+
+      expect(response.status).toBe(409);
+
+      const unchanged = await Event.findById(event.id);
+
+      expect(unchanged?.eventCode).toBe("EVT102");
+    });
+
+    it("allows an event to retain its existing code", async () => {
+      const event = await seedEvent();
+
+      const response = await request(app)
+        .put(`/api/events/${event.id}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ eventCode: " evt101 " });
+
+      expect(response.status).toBe(200);
+      expect(response.body.event.eventCode).toBe("EVT101");
+    });
+
+    it.each([
+      ["empty name", { name: "" }],
+      ["negative ticket price", { ticketPrice: -100 }],
+      ["fractional ticket price", { ticketPrice: 10.5 }],
+      ["past event date", { dateTime: "2000-01-01T10:00:00Z" }],
+      ["direct seat modification", { seatsAvailable: 500 }],
+      ["empty request", {}],
+      ["unexpected field", { status: "cancelled" }],
+    ])("rejects updates containing %s", async (_label, data) => {
+      const event = await seedEvent();
+
+      const response = await request(app)
+        .put(`/api/events/${event.id}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send(data);
+
+      expect(response.status).toBe(400);
+
+      const unchanged = await Event.findById(event.id);
+
+      expect(unchanged?.name).toBe(validEvent.name);
+      expect(unchanged?.ticketPrice).toBe(validEvent.ticketPrice);
+      expect(unchanged?.seatsAvailable).toBe(100);
+    });
+  });
+
+  describe("Event deletion", () => {
+    async function seedEvent() {
+      return Event.create({
+        ...validEvent,
+        eventCode: "EVT201",
+      });
+    }
+
+    it("allows administrators to delete events", async () => {
+      const event = await seedEvent();
+
+      const response = await request(app)
+        .delete(`/api/events/${event.id}`)
+        .set("Authorization", `Bearer ${adminToken}`);
+
+      expect(response.status).toBe(200);
+      expect(await Event.findById(event.id)).toBeNull();
+    });
+
+    it("rejects unauthenticated event deletion", async () => {
+      const event = await seedEvent();
+
+      const response = await request(app).delete(`/api/events/${event.id}`);
+
+      expect(response.status).toBe(401);
+      expect(await Event.findById(event.id)).not.toBeNull();
+    });
+
+    it("prevents regular users from deleting events", async () => {
+      const event = await seedEvent();
+
+      const response = await request(app)
+        .delete(`/api/events/${event.id}`)
+        .set("Authorization", `Bearer ${userToken}`);
+
+      expect(response.status).toBe(403);
+      expect(await Event.findById(event.id)).not.toBeNull();
+    });
+
+    it("rejects invalid event IDs", async () => {
+      const response = await request(app)
+        .delete("/api/events/invalid-id")
+        .set("Authorization", `Bearer ${adminToken}`);
+
+      expect(response.status).toBe(400);
+    });
+
+    it("returns 404 when deleting a nonexistent event", async () => {
+      const id = new mongoose.Types.ObjectId().toString();
+
+      const response = await request(app)
+        .delete(`/api/events/${id}`)
+        .set("Authorization", `Bearer ${adminToken}`);
+
+      expect(response.status).toBe(404);
+    });
+
+    it("prevents deletion when confirmed bookings exist", async () => {
+      const event = await seedEvent();
+
+      await mongoose.connection.collection("bookings").insertOne({
+        event: event._id,
+        user: new mongoose.Types.ObjectId(),
+        tickets: 2,
+        totalPrice: 99800,
+        status: "confirmed",
+      });
+
+      const response = await request(app)
+        .delete(`/api/events/${event.id}`)
+        .set("Authorization", `Bearer ${adminToken}`);
+
+      expect(response.status).toBe(409);
+      expect(await Event.findById(event.id)).not.toBeNull();
+    });
+
+    it("allows deletion when only cancelled bookings exist", async () => {
+      const event = await seedEvent();
+
+      await mongoose.connection.collection("bookings").insertOne({
+        event: event._id,
+        user: new mongoose.Types.ObjectId(),
+        tickets: 2,
+        totalPrice: 99800,
+        status: "cancelled",
+      });
+
+      const response = await request(app)
+        .delete(`/api/events/${event.id}`)
+        .set("Authorization", `Bearer ${adminToken}`);
+
+      expect(response.status).toBe(200);
+      expect(await Event.findById(event.id)).toBeNull();
+
+      const booking = await mongoose.connection
+        .collection("bookings")
+        .findOne({ event: event._id });
+
+      expect(booking?.status).toBe("cancelled");
     });
   });
 });
