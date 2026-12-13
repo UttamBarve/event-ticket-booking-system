@@ -1,6 +1,11 @@
 import { Router } from "express";
 
-import { create, getUpcoming } from "../controllers/event.controller";
+import {
+  create,
+  getUpcoming,
+  update,
+  remove,
+} from "../controllers/event.controller";
 
 import { authenticate } from "../middlewares/auth.middleware";
 import { authorize } from "../middlewares/authorize.middleware";
@@ -11,6 +16,10 @@ export default function createEventRoutes(jwtSecret?: string) {
   router.get("/", authenticate(jwtSecret), getUpcoming);
 
   router.post("/", authenticate(jwtSecret), authorize("admin"), create);
+
+  router.put("/:id", authenticate(jwtSecret), authorize("admin"), update);
+
+  router.delete("/:id", authenticate(jwtSecret), authorize("admin"), remove);
 
   return router;
 }

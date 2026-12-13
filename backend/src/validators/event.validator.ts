@@ -34,3 +34,36 @@ export const createEventSchema = z
   .strict();
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+
+export const updateEventSchema = z
+  .object({
+    eventCode: z
+      .string()
+      .trim()
+      .min(1)
+      .max(50)
+      .transform((value) => value.toUpperCase()),
+
+    name: z.string().trim().min(1).max(150),
+
+    venue: z.string().trim().min(1).max(200),
+
+    category: z.string().trim().min(1).max(100),
+
+    dateTime: z
+      .string()
+      .datetime({ offset: true })
+      .transform((value) => new Date(value))
+      .refine((value) => value.getTime() > Date.now(), {
+        message: "Event date must be in the future",
+      }),
+
+    ticketPrice: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  })
+  .strict()
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one event field must be provided",
+  });
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
