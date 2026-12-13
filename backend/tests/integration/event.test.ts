@@ -4,12 +4,12 @@ import request from "supertest";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-
+import { Event } from "../../src/models/event.model";
 import { createApp } from "../../src/app";
 
 import { connectDatabase, disconnectDatabase } from "../../src/config/database";
 
-describe("Event creation", () => {
+describe("Events API", () => {
   const testSecret = "event-booking-test-secret-at-least-32-characters";
 
   const app = createApp("http://localhost:5173", testSecret);
@@ -166,5 +166,115 @@ describe("Event creation", () => {
       });
 
     expect(response.status).toBe(400);
+  });
+
+  describe("Upcoming events retrieval", () => {
+    async function seedEvent(
+      eventCode: string,
+      offsetInDays: number,
+      seatsAvailable = 100,
+    ) {
+      return Event.create({
+        ...validEvent,
+        eventCode,
+        dateTime: new Date(Date.now() + offsetInDays * 86400000),
+        seatsAvailable,
+      });
+    }
+
+    it("allows authenticated users to retrieve upcoming events", async () => {
+      const event = await seedEvent("EVT101", 1);
+
+      const response = await request(app)
+        .get("/api/events")
+        .set("Authorization", `Bearer ${userToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.events).toHaveLength(1);
+
+      expect(response.body.events[0]).toEqual({
+        id: event._id.toString(),
+        eventCode: event.eventCode,
+        name: event.name,
+        venue: event.venue,
+        category: event.category,
+        dateTime: event.dateTime.toISOString(),
+        ticketPrice: event.ticketPrice,
+        seatsAvailable: event.seatsAvailable,
+        createdAt: event.createdAt.toISOString(),
+        updatedAt: event.updatedAt.toISOString(),
+      });
+    });
+
+    it("allows administrators to retrieve upcoming events", async () => {
+      await seedEvent("EVT101", 1);
+
+      const response = await request(app)
+        .get("/api/events")
+        .set("Authorization", `Bearer ${adminToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.events).toHaveLength(1);
+    });
+
+    it("rejects unauthenticated requests", async () => {
+      const response = await request(app).get("/api/events");
+
+      expect(response.status).toBe(401);
+    });
+
+    it("excludes past events", async () => {
+      await seedEvent("EVT101", -1);
+      await seedEvent("EVT102", 1);
+
+      const response = await request(app)
+        .get("/api/events")
+        .set("Authorization", `Bearer ${userToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.events).toHaveLength(1);
+      expect(response.body.events[0].eventCode).toBe("EVT102");
+    });
+
+    it("returns upcoming events in chronological order", async () => {
+      await seedEvent("EVT103", 3);
+      await seedEvent("EVT101", 1);
+      await seedEvent("EVT102", 2);
+
+      const response = await request(app)
+        .get("/api/events")
+        .set("Authorization", `Bearer ${userToken}`);
+
+      expect(response.status).toBe(200);
+
+      expect(
+        response.body.events.map(
+          (event: { eventCode: string }) => event.eventCode,
+        ),
+      ).toEqual(["EVT101", "EVT102", "EVT103"]);
+    });
+
+    it("returns an empty array when no upcoming events exist", async () => {
+      await seedEvent("EVT101", -1);
+
+      const response = await request(app)
+        .get("/api/events")
+        .set("Authorization", `Bearer ${userToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.events).toEqual([]);
+    });
+
+    it("includes sold-out upcoming events", async () => {
+      await seedEvent("EVT101", 1, 0);
+
+      const response = await request(app)
+        .get("/api/events")
+        .set("Authorization", `Bearer ${userToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.events).toHaveLength(1);
+      expect(response.body.events[0].seatsAvailable).toBe(0);
+    });
   });
 });
