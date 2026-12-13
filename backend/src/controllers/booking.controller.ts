@@ -4,8 +4,10 @@ import { isObjectIdOrHexString } from "mongoose";
 
 import { createBookingSchema } from "../validators/booking.validator";
 
+
 import {
   createBooking,
+  getUserBookings,
   BookingConflictError,
 } from "../services/booking.service";
 
@@ -73,6 +75,31 @@ export async function book(req: Request, res: Response): Promise<void> {
       return;
     }
 
+    res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+}
+
+export async function getMyBookings(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  if (!req.auth) {
+    res.status(401).json({
+      message: "Authentication required",
+    });
+
+    return;
+  }
+
+  try {
+    const bookings = await getUserBookings(req.auth.userId);
+
+    res.status(200).json({
+      bookings,
+    });
+  } catch {
     res.status(500).json({
       message: "Internal server error",
     });

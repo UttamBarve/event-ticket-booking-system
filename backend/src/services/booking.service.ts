@@ -112,3 +112,14 @@ export async function createBooking(
     return toBookingResponse(booking);
   });
 }
+
+export async function getUserBookings(userId: string) {
+  const bookings = await Booking.find({
+    user: userId,
+  }).sort({
+    createdAt: -1,
+    _id: -1,
+  });
+
+  return bookings.map(toBookingResponse);
+}
