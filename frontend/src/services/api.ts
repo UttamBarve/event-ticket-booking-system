@@ -13,13 +13,14 @@ interface ApiRequestOptions extends RequestInit {
 }
 
 export class ApiError extends Error {
-  constructor(
-    public readonly status: number,
-    message: string,
-    public readonly errors: ValidationError[] = [],
-  ) {
+  readonly status: number;
+  readonly errors: ValidationError[];
+
+  constructor(status: number, message: string, errors: ValidationError[] = []) {
     super(message);
     this.name = "ApiError";
+    this.status = status;
+    this.errors = errors;
   }
 }
 
