@@ -6,6 +6,7 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import EventsPage from "./pages/EventsPage";
 import MyBookingsPage from "./pages/MyBookingsPage";
+import AdminPage from "./pages/AdminPage";
 
 function App() {
   const { user } = useAuth();
@@ -31,15 +32,11 @@ function App() {
 
           <Route element={<RequireAuth />}>
             <Route path="/events" element={<EventsPage />} />
-
             <Route path="/bookings" element={<MyBookingsPage />} />
           </Route>
 
           <Route element={<RequireAuth adminOnly />}>
-            <Route
-              path="/admin"
-              element={<h2 className="text-2xl font-bold">Admin Dashboard</h2>}
-            />
+            <Route path="/admin" element={<AdminPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -115,7 +115,9 @@ describe("Authentication pages", () => {
   });
 
   it("redirects administrators to the admin dashboard", async () => {
-    fetchMock.mockResolvedValue(loginResponse("admin"));
+    fetchMock
+      .mockResolvedValueOnce(loginResponse("admin"))
+      .mockImplementation(async () => Response.json({ events: [] }));
 
     renderApp();
     submitLogin();
@@ -123,6 +125,8 @@ describe("Authentication pages", () => {
     expect(
       await screen.findByRole("heading", { name: "Admin Dashboard" }),
     ).toBeInTheDocument();
+
+    expect(await screen.findByText("No events to manage.")).toBeInTheDocument();
   });
 
   it("displays invalid login credentials", async () => {
