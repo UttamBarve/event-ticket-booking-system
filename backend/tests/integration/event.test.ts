@@ -977,4 +977,174 @@ describe("Events API", () => {
       }
     });
   });
+  describe("My bookings", () => {
+    const otherUserId = "507f1f77bcf86cd799439012";
+
+    const otherUserToken = jwt.sign({ role: "user" }, testSecret, {
+      subject: otherUserId,
+      expiresIn: "1h",
+      algorithm: "HS256",
+    });
+
+    async function seedEvent() {
+      return Event.create({
+        ...validEvent,
+        eventCode: "MYBOOK001",
+      });
+    }
+
+    async function createTestBooking(
+      eventId: string,
+      token = userToken,
+      tickets = 2,
+    ) {
+      const response = await request(app)
+        .post(`/api/events/${eventId}/book`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({ tickets });
+
+      expect(response.status).toBe(201);
+
+      return response.body.booking;
+    }
+
+    function getMyBookings(token = userToken) {
+      return request(app)
+        .get("/api/bookings/me")
+        .set("Authorization", `Bearer ${token}`);
+    }
+
+    it("rejects unauthenticated requests", async () => {
+      const response = await request(app).get("/api/bookings/me");
+
+      expect(response.status).toBe(401);
+    });
+
+    it("returns an empty array when the user has no bookings", async () => {
+      const response = await getMyBookings();
+
+      expect(response.status).toBe(200);
+      expect(response.body.bookings).toEqual([]);
+    });
+
+    it("returns only bookings belonging to the authenticated user", async () => {
+      const event = await seedEvent();
+
+      const ownBooking = await createTestBooking(event.id);
+
+      await createTestBooking(event.id, otherUserToken);
+
+      const response = await getMyBookings();
+
+      expect(response.status).toBe(200);
+      expect(response.body.bookings).toHaveLength(1);
+      expect(response.body.bookings[0]).toEqual(ownBooking);
+    });
+
+    it("returns bookings in reverse chronological order", async () => {
+      const event = await seedEvent();
+
+      const first = await createTestBooking(event.id);
+      const second = await createTestBooking(event.id);
+
+      const bookings = mongoose.connection.collection("bookings");
+
+      await bookings.updateOne(
+        { _id: new mongoose.Types.ObjectId(first.id) },
+        {
+          $set: {
+            createdAt: new Date("2026-01-01T10:00:00Z"),
+          },
+        },
+      );
+
+      await bookings.updateOne(
+        { _id: new mongoose.Types.ObjectId(second.id) },
+        {
+          $set: {
+            createdAt: new Date("2026-01-02T10:00:00Z"),
+          },
+        },
+      );
+
+      const response = await getMyBookings();
+
+      expect(response.status).toBe(200);
+
+      expect(
+        response.body.bookings.map((booking: { id: string }) => booking.id),
+      ).toEqual([second.id, first.id]);
+    });
+
+    it("includes bookings for past events", async () => {
+      const event = await seedEvent();
+
+      const booking = await createTestBooking(event.id);
+
+      await Event.findByIdAndUpdate(event.id, {
+        dateTime: new Date("2000-01-01T10:00:00Z"),
+      });
+
+      const response = await getMyBookings();
+
+      expect(response.status).toBe(200);
+      expect(response.body.bookings).toHaveLength(1);
+      expect(response.body.bookings[0].id).toBe(booking.id);
+    });
+
+    it("preserves cancelled booking history after event deletion", async () => {
+      const event = await seedEvent();
+
+      const booking = await createTestBooking(event.id);
+
+      await mongoose.connection.collection("bookings").updateOne(
+        {
+          _id: new mongoose.Types.ObjectId(booking.id),
+        },
+        {
+          $set: {
+            status: "cancelled",
+          },
+        },
+      );
+
+      const deletion = await request(app)
+        .delete(`/api/events/${event.id}`)
+        .set("Authorization", `Bearer ${adminToken}`);
+
+      expect(deletion.status).toBe(200);
+
+      const response = await getMyBookings();
+
+      expect(response.status).toBe(200);
+      expect(response.body.bookings).toHaveLength(1);
+
+      expect(response.body.bookings[0]).toMatchObject({
+        id: booking.id,
+        eventId: event.id,
+        status: "cancelled",
+        ticketPrice: 49900,
+        totalPrice: 99800,
+        eventSnapshot: {
+          eventCode: event.eventCode,
+          name: event.name,
+        },
+      });
+    });
+
+    it("restricts administrators to their own bookings", async () => {
+      const event = await seedEvent();
+
+      const adminBooking = await createTestBooking(event.id, adminToken);
+
+      await createTestBooking(event.id, otherUserToken);
+
+      const response = await getMyBookings(adminToken);
+
+      expect(response.status).toBe(200);
+      expect(response.body.bookings).toHaveLength(1);
+
+      expect(response.body.bookings[0].id).toBe(adminBooking.id);
+    });
+  });
 });
