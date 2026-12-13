@@ -699,4 +699,282 @@ describe("Events API", () => {
       expect(response.status).toBe(400);
     });
   });
+  describe("Ticket booking", () => {
+    async function seedBookingEvent(
+      overrides: Partial<typeof validEvent> = {},
+    ) {
+      return Event.create({
+        ...validEvent,
+        eventCode: "BOOK001",
+        ...overrides,
+      });
+    }
+
+    function book(eventId: string, tickets: number) {
+      return request(app)
+        .post(`/api/events/${eventId}/book`)
+        .set("Authorization", `Bearer ${userToken}`)
+        .send({ tickets });
+    }
+
+    function bookings() {
+      return mongoose.connection.collection("bookings");
+    }
+
+    it("creates a confirmed booking and deducts seats", async () => {
+      const event = await seedBookingEvent();
+
+      const response = await book(event.id, 2);
+
+      expect(response.status).toBe(201);
+
+      expect(response.body.booking).toMatchObject({
+        eventId: event.id,
+        userId: "507f1f77bcf86cd799439011",
+        tickets: 2,
+        ticketPrice: 49900,
+        totalPrice: 99800,
+        status: "confirmed",
+        eventSnapshot: {
+          eventCode: event.eventCode,
+          name: event.name,
+          venue: event.venue,
+          category: event.category,
+          dateTime: event.dateTime.toISOString(),
+        },
+      });
+
+      expect(response.body.booking.id).toBeDefined();
+
+      const updated = await Event.findById(event.id);
+
+      expect(updated?.seatsAvailable).toBe(98);
+
+      const stored = await bookings().findOne({
+        event: event._id,
+      });
+
+      expect(stored?.tickets).toBe(2);
+      expect(stored?.totalPrice).toBe(99800);
+      expect(stored?.status).toBe("confirmed");
+      expect(stored?.user.toString()).toBe("507f1f77bcf86cd799439011");
+    });
+
+    it("rejects unauthenticated booking requests", async () => {
+      const event = await seedBookingEvent();
+
+      const response = await request(app)
+        .post(`/api/events/${event.id}/book`)
+        .send({ tickets: 2 });
+
+      expect(response.status).toBe(401);
+      expect(await bookings().countDocuments()).toBe(0);
+    });
+
+    it("allows authenticated administrators to book tickets", async () => {
+      const event = await seedBookingEvent();
+
+      const response = await request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ tickets: 1 });
+
+      expect(response.status).toBe(201);
+      expect(response.body.booking.tickets).toBe(1);
+    });
+
+    it("rejects an invalid event ID", async () => {
+      const response = await book("invalid-id", 2);
+
+      expect(response.status).toBe(400);
+    });
+
+    it("returns 404 for a nonexistent event", async () => {
+      const id = new mongoose.Types.ObjectId().toString();
+
+      const response = await book(id, 2);
+
+      expect(response.status).toBe(404);
+      expect(await bookings().countDocuments()).toBe(0);
+    });
+
+    it.each([
+      ["zero tickets", { tickets: 0 }],
+      ["negative tickets", { tickets: -2 }],
+      ["fractional tickets", { tickets: 1.5 }],
+      ["string tickets", { tickets: "2" }],
+      ["missing tickets", {}],
+      ["unsafe integer", { tickets: 9007199254740992 }],
+      ["unexpected user ID", { tickets: 2, userId: "other-user" }],
+    ])("rejects bookings containing %s", async (_label, body) => {
+      const event = await seedBookingEvent();
+
+      const response = await request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set("Authorization", `Bearer ${userToken}`)
+        .send(body);
+
+      expect(response.status).toBe(400);
+
+      const unchanged = await Event.findById(event.id);
+
+      expect(unchanged?.seatsAvailable).toBe(100);
+      expect(await bookings().countDocuments()).toBe(0);
+    });
+
+    it("prevents booking past events", async () => {
+      const event = await seedBookingEvent({
+        dateTime: "2000-01-01T10:00:00Z",
+      });
+
+      const response = await book(event.id, 2);
+
+      expect(response.status).toBe(409);
+      expect(await bookings().countDocuments()).toBe(0);
+
+      const unchanged = await Event.findById(event.id);
+
+      expect(unchanged?.seatsAvailable).toBe(100);
+    });
+
+    it("prevents booking sold-out events", async () => {
+      const event = await seedBookingEvent({
+        seatsAvailable: 0,
+      });
+
+      const response = await book(event.id, 1);
+
+      expect(response.status).toBe(409);
+      expect(await bookings().countDocuments()).toBe(0);
+
+      const unchanged = await Event.findById(event.id);
+
+      expect(unchanged?.seatsAvailable).toBe(0);
+    });
+
+    it("rejects bookings exceeding available seats", async () => {
+      const event = await seedBookingEvent({
+        seatsAvailable: 3,
+      });
+
+      const response = await book(event.id, 4);
+
+      expect(response.status).toBe(409);
+
+      const unchanged = await Event.findById(event.id);
+
+      expect(unchanged?.seatsAvailable).toBe(3);
+      expect(await bookings().countDocuments()).toBe(0);
+    });
+
+    it("allows booking all remaining seats", async () => {
+      const event = await seedBookingEvent({
+        seatsAvailable: 3,
+      });
+
+      const response = await book(event.id, 3);
+
+      expect(response.status).toBe(201);
+
+      const updated = await Event.findById(event.id);
+
+      expect(updated?.seatsAvailable).toBe(0);
+      expect(await bookings().countDocuments()).toBe(1);
+    });
+
+    it("preserves the original booking price and event details", async () => {
+      const event = await seedBookingEvent();
+
+      const response = await book(event.id, 2);
+
+      expect(response.status).toBe(201);
+
+      await Event.findByIdAndUpdate(event.id, {
+        ticketPrice: 99900,
+        name: "Renamed Festival",
+      });
+
+      const booking = await bookings().findOne({
+        event: event._id,
+      });
+
+      expect(booking?.ticketPrice).toBe(49900);
+      expect(booking?.totalPrice).toBe(99800);
+      expect(booking?.eventSnapshot.name).toBe(validEvent.name);
+    });
+
+    it("prevents overbooking during simultaneous requests", async () => {
+      const event = await seedBookingEvent({
+        seatsAvailable: 5,
+      });
+
+      const responses = await Promise.all([
+        book(event.id, 4),
+        book(event.id, 4),
+      ]);
+
+      const statuses = responses.map((response) => response.status).sort();
+
+      expect(statuses).toEqual([201, 409]);
+
+      const updated = await Event.findById(event.id);
+
+      expect(updated?.seatsAvailable).toBe(1);
+
+      expect(await bookings().countDocuments()).toBe(1);
+
+      const booking = await bookings().findOne({
+        event: event._id,
+      });
+
+      expect(booking?.tickets).toBe(4);
+    });
+
+    it("rolls back seat deduction when total price is unsafe", async () => {
+      const event = await seedBookingEvent({
+        ticketPrice: Number.MAX_SAFE_INTEGER,
+        seatsAvailable: 5,
+      });
+
+      const response = await book(event.id, 2);
+
+      expect(response.status).toBe(409);
+
+      const unchanged = await Event.findById(event.id);
+
+      expect(unchanged?.seatsAvailable).toBe(5);
+      expect(await bookings().countDocuments()).toBe(0);
+    });
+
+    it("rolls back seat deduction when booking insertion fails", async () => {
+      const event = await seedBookingEvent({
+        seatsAvailable: 10,
+      });
+
+      const first = await book(event.id, 2);
+
+      expect(first.status).toBe(201);
+
+      const indexName = await bookings().createIndex(
+        { event: 1 },
+        {
+          unique: true,
+          name: "test_only_unique_booking_event",
+        },
+      );
+
+      try {
+        const response = await book(event.id, 3);
+
+        expect(response.status).toBe(500);
+
+        const updated = await Event.findById(event.id);
+
+        expect(updated?.seatsAvailable).toBe(8);
+        expect(await bookings().countDocuments()).toBe(1);
+      } finally {
+        await bookings().dropIndex(indexName);
+      }
+    });
+  });
 });
