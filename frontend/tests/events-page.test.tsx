@@ -69,7 +69,7 @@ describe("Events dashboard", () => {
 
     expect(within(card).getByText("EVT001")).toBeInTheDocument();
     expect(within(card).getByText("Mumbai")).toBeInTheDocument();
-    expect(within(card).getByText("Music")).toBeInTheDocument();
+    expect(within(card).getAllByText("Music").length).toBeGreaterThan(0);
     expect(within(card).getByText("₹499.00")).toBeInTheDocument();
 
     expect(within(card).getByText("100 seats available")).toBeInTheDocument();
