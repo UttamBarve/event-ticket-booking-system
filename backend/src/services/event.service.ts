@@ -1,6 +1,10 @@
+import type { HydratedDocument, InferSchemaType } from "mongoose";
+
 import { Event } from "../models/event.model";
 
 import type { CreateEventInput } from "../validators/event.validator";
+
+type EventDocument = HydratedDocument<InferSchemaType<typeof Event.schema>>;
 
 export class DuplicateEventCodeError extends Error {
   constructor() {
@@ -9,24 +13,28 @@ export class DuplicateEventCodeError extends Error {
   }
 }
 
+function toEventResponse(event: EventDocument) {
+  return {
+    id: event._id.toString(),
+    eventCode: event.eventCode,
+    name: event.name,
+    venue: event.venue,
+    category: event.category,
+    dateTime: event.dateTime,
+    ticketPrice: event.ticketPrice,
+    seatsAvailable: event.seatsAvailable,
+    createdAt: event.createdAt,
+    updatedAt: event.updatedAt,
+  };
+}
+
 export async function createEvent(input: CreateEventInput) {
   await Event.init();
 
   try {
     const event = await Event.create(input);
 
-    return {
-      id: event._id.toString(),
-      eventCode: event.eventCode,
-      name: event.name,
-      venue: event.venue,
-      category: event.category,
-      dateTime: event.dateTime,
-      ticketPrice: event.ticketPrice,
-      seatsAvailable: event.seatsAvailable,
-      createdAt: event.createdAt,
-      updatedAt: event.updatedAt,
-    };
+    return toEventResponse(event);
   } catch (error: unknown) {
     if (
       typeof error === "object" &&
@@ -39,4 +47,12 @@ export async function createEvent(input: CreateEventInput) {
 
     throw error;
   }
+}
+
+export async function getUpcomingEvents() {
+  const events = await Event.find({
+    dateTime: { $gt: new Date() },
+  }).sort({ dateTime: 1 });
+
+  return events.map(toEventResponse);
 }

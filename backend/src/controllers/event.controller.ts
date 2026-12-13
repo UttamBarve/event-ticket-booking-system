@@ -4,6 +4,7 @@ import { createEventSchema } from "../validators/event.validator";
 
 import {
   createEvent,
+  getUpcomingEvents,
   DuplicateEventCodeError,
 } from "../services/event.service";
 
@@ -38,6 +39,18 @@ export async function create(req: Request, res: Response): Promise<void> {
       return;
     }
 
+    res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+}
+
+export async function getUpcoming(_req: Request, res: Response): Promise<void> {
+  try {
+    const events = await getUpcomingEvents();
+
+    res.status(200).json({ events });
+  } catch {
     res.status(500).json({
       message: "Internal server error",
     });
