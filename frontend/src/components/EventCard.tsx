@@ -3,9 +3,10 @@ import { formatCurrency, formatDateTime } from "../utils/format";
 
 interface EventCardProps {
   event: Event;
+  onBook: (event: Event) => void;
 }
 
-export default function EventCard({ event }: EventCardProps) {
+export default function EventCard({ event, onBook }: EventCardProps) {
   const isSoldOut = event.seatsAvailable === 0;
 
   return (
@@ -20,15 +21,9 @@ export default function EventCard({ event }: EventCardProps) {
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-slate-500">
-            {event.eventCode}
-          </span>
-
-          <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
-            {event.category}
-          </span>
-        </div>
+        <span className="text-xs font-medium text-slate-500">
+          {event.eventCode}
+        </span>
 
         <h3 className="mt-3 text-xl font-bold text-slate-900">{event.name}</h3>
 
@@ -67,6 +62,15 @@ export default function EventCard({ event }: EventCardProps) {
             {isSoldOut ? "Sold out" : `${event.seatsAvailable} seats available`}
           </span>
         </div>
+
+        <button
+          type="button"
+          disabled={isSoldOut}
+          onClick={() => onBook(event)}
+          className="mt-5 w-full rounded-lg bg-indigo-600 px-4 py-3 font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+        >
+          Book Tickets
+        </button>
       </div>
     </article>
   );

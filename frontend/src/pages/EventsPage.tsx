@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import BookingModal from "../components/BookingModal";
 import EventCard from "../components/EventCard";
 import EventFilters from "../components/EventFilters";
 import { useAuth } from "../context/auth-context";
+import type { BookingResponse } from "../types/booking";
 import type { Event, EventsResponse } from "../types/event";
 import { getFormError } from "../utils/form-error";
 
@@ -19,6 +21,10 @@ export default function EventsPage() {
 
   const [requestPath, setRequestPath] = useState("/events");
   const [retryCount, setRetryCount] = useState(0);
+
+  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
+
+  const [bookingMessage, setBookingMessage] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -68,6 +74,28 @@ export default function EventsPage() {
     retry();
   }
 
+  function openBooking(event: Event) {
+    setBookingMessage("");
+    setSelectedEvent(event);
+  }
+
+  async function bookTickets(tickets: number) {
+    if (!selectedEvent) return;
+
+    const response = await request<BookingResponse>(
+      `/events/${selectedEvent.id}/book`,
+      {
+        method: "POST",
+        body: JSON.stringify({ tickets }),
+      },
+    );
+
+    setBookingMessage(response.message);
+    setSelectedEvent(null);
+
+    retry();
+  }
+
   return (
     <section>
       <div className="mb-8">
@@ -79,6 +107,22 @@ export default function EventsPage() {
       </div>
 
       <EventFilters onApply={applyFilters} />
+
+      {bookingMessage && (
+        <div className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-green-200 bg-green-50 p-4">
+          <p role="status" className="font-medium text-green-700">
+            {bookingMessage}
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setBookingMessage("")}
+            className="text-sm text-green-700 hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {state.status === "loading" && (
         <div
@@ -125,11 +169,19 @@ export default function EventsPage() {
 
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {state.events.map((event) => (
-                <EventCard key={event.id} event={event} />
+                <EventCard key={event.id} event={event} onBook={openBooking} />
               ))}
             </div>
           </>
         ))}
+
+      {selectedEvent && (
+        <BookingModal
+          event={selectedEvent}
+          onClose={() => setSelectedEvent(null)}
+          onConfirm={bookTickets}
+        />
+      )}
     </section>
   );
 }
