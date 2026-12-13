@@ -83,7 +83,9 @@ describe("Authentication pages", () => {
   });
 
   it("logs in a regular user and allows logout", async () => {
-    fetchMock.mockResolvedValue(loginResponse());
+    fetchMock
+      .mockResolvedValueOnce(loginResponse())
+      .mockImplementation(async () => Response.json({ events: [] }));
 
     renderApp();
     submitLogin();
