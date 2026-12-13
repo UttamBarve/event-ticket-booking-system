@@ -30,7 +30,6 @@ function App() {
 
           <Route element={<RequireAuth />}>
             <Route path="/events" element={<EventsPage />} />
-
             <Route
               path="/bookings"
               element={<h2 className="text-2xl font-bold">My Bookings</h2>}
