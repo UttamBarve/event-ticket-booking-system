@@ -1,10 +1,20 @@
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import App from "../src/App";
+import { AuthProvider } from "../src/context/AuthProvider";
 
 describe("Application", () => {
   it("renders the application heading", () => {
-    render(<App />);
+    localStorage.clear();
+
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
 
     expect(
       screen.getByRole("heading", {
