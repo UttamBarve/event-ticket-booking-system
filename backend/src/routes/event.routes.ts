@@ -8,6 +8,8 @@ import {
   search,
 } from "../controllers/event.controller";
 
+import { book } from "../controllers/booking.controller";
+
 import { authenticate } from "../middlewares/auth.middleware";
 import { authorize } from "../middlewares/authorize.middleware";
 
@@ -23,6 +25,8 @@ export default function createEventRoutes(jwtSecret?: string) {
   router.put("/:id", authenticate(jwtSecret), authorize("admin"), update);
 
   router.delete("/:id", authenticate(jwtSecret), authorize("admin"), remove);
+
+  router.post("/:id/book", authenticate(jwtSecret), book);
 
   return router;
 }

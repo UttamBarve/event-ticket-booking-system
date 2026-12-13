@@ -1,7 +1,7 @@
 import type { FilterQuery, HydratedDocument, InferSchemaType } from "mongoose";
 
 import { Event } from "../models/event.model";
-
+import { Booking } from "../models/booking.model";
 import type {
   CreateEventInput,
   UpdateEventInput,
@@ -135,6 +135,8 @@ export async function updateEvent(id: string, input: UpdateEventInput) {
 }
 
 export async function deleteEvent(id: string): Promise<void> {
+  await Booking.init();
+
   await Event.db.transaction(async (session) => {
     const event = await Event.findById(id).session(session);
 
@@ -142,13 +144,10 @@ export async function deleteEvent(id: string): Promise<void> {
       throw new EventNotFoundError();
     }
 
-    const confirmedBooking = await Event.db.collection("bookings").findOne(
-      {
-        event: event._id,
-        status: "confirmed",
-      },
-      { session },
-    );
+    const confirmedBooking = await Booking.exists({
+      event: event._id,
+      status: "confirmed",
+    }).session(session);
 
     if (confirmedBooking) {
       throw new EventHasBookingsError();
