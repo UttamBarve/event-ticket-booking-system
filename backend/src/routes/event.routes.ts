@@ -6,6 +6,7 @@ import {
   update,
   remove,
   search,
+  addSeats,
 } from "../controllers/event.controller";
 
 import { book } from "../controllers/booking.controller";
@@ -27,6 +28,13 @@ export default function createEventRoutes(jwtSecret?: string) {
   router.delete("/:id", authenticate(jwtSecret), authorize("admin"), remove);
 
   router.post("/:id/book", authenticate(jwtSecret), book);
+
+  router.post(
+    "/:id/add-seats",
+    authenticate(jwtSecret),
+    authorize("admin"),
+    addSeats,
+  );
 
   return router;
 }

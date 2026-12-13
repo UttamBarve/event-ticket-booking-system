@@ -119,3 +119,9 @@ export const searchEventsSchema = z
   );
 
 export type SearchEventsInput = z.infer<typeof searchEventsSchema>;
+
+export const addSeatsSchema = z
+  .object({
+    seats: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+  })
+  .strict();

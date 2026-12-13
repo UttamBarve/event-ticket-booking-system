@@ -156,3 +156,52 @@ export async function deleteEvent(id: string): Promise<void> {
     await Event.deleteOne({ _id: event._id }, { session });
   });
 }
+
+export class EventSeatConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "EventSeatConflictError";
+  }
+}
+
+export async function addEventSeats(eventId: string, seats: number) {
+  const event = await Event.findOneAndUpdate(
+    {
+      _id: eventId,
+
+      dateTime: {
+        $gt: new Date(),
+      },
+
+      seatsAvailable: {
+        $lte: Number.MAX_SAFE_INTEGER - seats,
+      },
+    },
+    {
+      $inc: {
+        seatsAvailable: seats,
+      },
+    },
+    {
+      new: true,
+    },
+  );
+
+  if (!event) {
+    const existingEvent = await Event.findById(eventId);
+
+    if (!existingEvent) {
+      throw new EventNotFoundError();
+    }
+
+    if (existingEvent.dateTime.getTime() <= Date.now()) {
+      throw new EventSeatConflictError("Cannot add seats to past events");
+    }
+
+    throw new EventSeatConflictError(
+      "Seat count would exceed the supported integer range",
+    );
+  }
+
+  return toEventResponse(event);
+}
