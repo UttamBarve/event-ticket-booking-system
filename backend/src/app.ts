@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 
 import createAuthRoutes from "./routes/auth.routes";
+import createEventRoutes from "./routes/event.routes";
 
 export function createApp(
   clientOrigin = "http://localhost:5173",
@@ -20,6 +21,8 @@ export function createApp(
   app.use(express.json());
 
   app.use("/api/auth", createAuthRoutes(jwtSecret));
+
+  app.use("/api/events", createEventRoutes(jwtSecret));
 
   return app;
 }
