@@ -1,9 +1,12 @@
 import express from "express";
 import cors from "cors";
 
-import authRoutes from "./routes/auth.routes";
+import createAuthRoutes from "./routes/auth.routes";
 
-export function createApp(clientOrigin = "http://localhost:5173") {
+export function createApp(
+  clientOrigin = "http://localhost:5173",
+  jwtSecret = process.env.JWT_SECRET,
+) {
   const app = express();
 
   app.disable("x-powered-by");
@@ -16,7 +19,7 @@ export function createApp(clientOrigin = "http://localhost:5173") {
 
   app.use(express.json());
 
-  app.use("/api/auth", authRoutes);
+  app.use("/api/auth", createAuthRoutes(jwtSecret));
 
   return app;
 }
