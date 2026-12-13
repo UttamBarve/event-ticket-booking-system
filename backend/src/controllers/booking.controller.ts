@@ -4,7 +4,6 @@ import { isObjectIdOrHexString } from "mongoose";
 
 import { createBookingSchema } from "../validators/booking.validator";
 
-
 import {
   createBooking,
   getUserBookings,
