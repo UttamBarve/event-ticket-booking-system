@@ -10,7 +10,7 @@ async function startServer(): Promise<void> {
 
   console.log("MongoDB connected successfully");
 
-  const app = createApp(env.CLIENT_ORIGIN);
+  const app = createApp(env.CLIENT_ORIGIN, env.JWT_SECRET);
 
   app.listen(env.PORT, () => {
     console.log(`Server running on port ${env.PORT}`);
