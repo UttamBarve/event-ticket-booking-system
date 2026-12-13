@@ -1378,175 +1378,161 @@ describe("Events API", () => {
     });
   });
   describe("Admin add seats", () => {
-  async function seedEvent(
-    overrides: Partial<typeof validEvent> = {},
-  ) {
-    return Event.create({
-      ...validEvent,
-      eventCode: "SEATS001",
-      ...overrides,
-    });
-  }
+    async function seedEvent(overrides: Partial<typeof validEvent> = {}) {
+      return Event.create({
+        ...validEvent,
+        eventCode: "SEATS001",
+        ...overrides,
+      });
+    }
 
-  function addSeats(
-    eventId: string,
-    seats: number,
-    token = adminToken,
-  ) {
-    return request(app)
-      .post(`/api/events/${eventId}/add-seats`)
-      .set("Authorization", `Bearer ${token}`)
-      .send({ seats });
-  }
+    function addSeats(eventId: string, seats: number, token = adminToken) {
+      return request(app)
+        .post(`/api/events/${eventId}/add-seats`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({ seats });
+    }
 
-  it("allows administrators to add seats to an event", async () => {
-    const event = await seedEvent();
+    it("allows administrators to add seats to an event", async () => {
+      const event = await seedEvent();
 
-    const response = await addSeats(event.id, 50);
+      const response = await addSeats(event.id, 50);
 
-    expect(response.status).toBe(200);
+      expect(response.status).toBe(200);
 
-    expect(response.body.event).toMatchObject({
-      id: event.id,
-      seatsAvailable: 150,
-      ticketPrice: 49900,
-      name: validEvent.name,
-    });
+      expect(response.body.event).toMatchObject({
+        id: event.id,
+        seatsAvailable: 150,
+        ticketPrice: 49900,
+        name: validEvent.name,
+      });
 
-    const updated = await Event.findById(event.id);
+      const updated = await Event.findById(event.id);
 
-    expect(updated?.seatsAvailable).toBe(150);
-    expect(updated?.ticketPrice).toBe(49900);
-  });
-
-  it("allows administrators to add seats to sold-out events", async () => {
-    const event = await seedEvent({
-      seatsAvailable: 0,
+      expect(updated?.seatsAvailable).toBe(150);
+      expect(updated?.ticketPrice).toBe(49900);
     });
 
-    const response = await addSeats(event.id, 20);
+    it("allows administrators to add seats to sold-out events", async () => {
+      const event = await seedEvent({
+        seatsAvailable: 0,
+      });
 
-    expect(response.status).toBe(200);
-    expect(response.body.event.seatsAvailable).toBe(20);
+      const response = await addSeats(event.id, 20);
 
-    const updated = await Event.findById(event.id);
+      expect(response.status).toBe(200);
+      expect(response.body.event.seatsAvailable).toBe(20);
 
-    expect(updated?.seatsAvailable).toBe(20);
-  });
+      const updated = await Event.findById(event.id);
 
-  it("rejects unauthenticated requests", async () => {
-    const event = await seedEvent();
-
-    const response = await request(app)
-      .post(`/api/events/${event.id}/add-seats`)
-      .send({ seats: 50 });
-
-    expect(response.status).toBe(401);
-
-    const unchanged = await Event.findById(event.id);
-
-    expect(unchanged?.seatsAvailable).toBe(100);
-  });
-
-  it("prevents regular users from adding seats", async () => {
-    const event = await seedEvent();
-
-    const response = await addSeats(
-      event.id,
-      50,
-      userToken,
-    );
-
-    expect(response.status).toBe(403);
-
-    const unchanged = await Event.findById(event.id);
-
-    expect(unchanged?.seatsAvailable).toBe(100);
-  });
-
-  it("rejects invalid event IDs", async () => {
-    const response = await addSeats("invalid-id", 50);
-
-    expect(response.status).toBe(400);
-  });
-
-  it("returns 404 for nonexistent events", async () => {
-    const id = new mongoose.Types.ObjectId().toString();
-
-    const response = await addSeats(id, 50);
-
-    expect(response.status).toBe(404);
-  });
-
-  it("prevents adding seats to past events", async () => {
-    const event = await seedEvent({
-      dateTime: "2000-01-01T10:00:00Z",
+      expect(updated?.seatsAvailable).toBe(20);
     });
 
-    const response = await addSeats(event.id, 50);
+    it("rejects unauthenticated requests", async () => {
+      const event = await seedEvent();
 
-    expect(response.status).toBe(409);
+      const response = await request(app)
+        .post(`/api/events/${event.id}/add-seats`)
+        .send({ seats: 50 });
 
-    const unchanged = await Event.findById(event.id);
+      expect(response.status).toBe(401);
 
-    expect(unchanged?.seatsAvailable).toBe(100);
-  });
+      const unchanged = await Event.findById(event.id);
 
-  it.each([
-    ["zero seats", { seats: 0 }],
-    ["negative seats", { seats: -10 }],
-    ["fractional seats", { seats: 2.5 }],
-    ["string seats", { seats: "10" }],
-    ["missing seats", {}],
-    ["unsafe integer", { seats: 9007199254740992 }],
-    ["unexpected field", { seats: 10, ticketPrice: 0 }],
-  ])("rejects requests containing %s", async (_label, body) => {
-    const event = await seedEvent();
-
-    const response = await request(app)
-      .post(`/api/events/${event.id}/add-seats`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send(body);
-
-    expect(response.status).toBe(400);
-
-    const unchanged = await Event.findById(event.id);
-
-    expect(unchanged?.seatsAvailable).toBe(100);
-    expect(unchanged?.ticketPrice).toBe(49900);
-  });
-
-  it("prevents seat count integer overflow", async () => {
-    const event = await seedEvent({
-      seatsAvailable: Number.MAX_SAFE_INTEGER - 5,
+      expect(unchanged?.seatsAvailable).toBe(100);
     });
 
-    const response = await addSeats(event.id, 10);
+    it("prevents regular users from adding seats", async () => {
+      const event = await seedEvent();
 
-    expect(response.status).toBe(409);
+      const response = await addSeats(event.id, 50, userToken);
 
-    const unchanged = await Event.findById(event.id);
+      expect(response.status).toBe(403);
 
-    expect(unchanged?.seatsAvailable).toBe(
-      Number.MAX_SAFE_INTEGER - 5,
-    );
+      const unchanged = await Event.findById(event.id);
+
+      expect(unchanged?.seatsAvailable).toBe(100);
+    });
+
+    it("rejects invalid event IDs", async () => {
+      const response = await addSeats("invalid-id", 50);
+
+      expect(response.status).toBe(400);
+    });
+
+    it("returns 404 for nonexistent events", async () => {
+      const id = new mongoose.Types.ObjectId().toString();
+
+      const response = await addSeats(id, 50);
+
+      expect(response.status).toBe(404);
+    });
+
+    it("prevents adding seats to past events", async () => {
+      const event = await seedEvent({
+        dateTime: "2000-01-01T10:00:00Z",
+      });
+
+      const response = await addSeats(event.id, 50);
+
+      expect(response.status).toBe(409);
+
+      const unchanged = await Event.findById(event.id);
+
+      expect(unchanged?.seatsAvailable).toBe(100);
+    });
+
+    it.each([
+      ["zero seats", { seats: 0 }],
+      ["negative seats", { seats: -10 }],
+      ["fractional seats", { seats: 2.5 }],
+      ["string seats", { seats: "10" }],
+      ["missing seats", {}],
+      ["unsafe integer", { seats: 9007199254740992 }],
+      ["unexpected field", { seats: 10, ticketPrice: 0 }],
+    ])("rejects requests containing %s", async (_label, body) => {
+      const event = await seedEvent();
+
+      const response = await request(app)
+        .post(`/api/events/${event.id}/add-seats`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send(body);
+
+      expect(response.status).toBe(400);
+
+      const unchanged = await Event.findById(event.id);
+
+      expect(unchanged?.seatsAvailable).toBe(100);
+      expect(unchanged?.ticketPrice).toBe(49900);
+    });
+
+    it("prevents seat count integer overflow", async () => {
+      const event = await seedEvent({
+        seatsAvailable: Number.MAX_SAFE_INTEGER - 5,
+      });
+
+      const response = await addSeats(event.id, 10);
+
+      expect(response.status).toBe(409);
+
+      const unchanged = await Event.findById(event.id);
+
+      expect(unchanged?.seatsAvailable).toBe(Number.MAX_SAFE_INTEGER - 5);
+    });
+
+    it("handles simultaneous seat additions without losing updates", async () => {
+      const event = await seedEvent();
+
+      const responses = await Promise.all([
+        addSeats(event.id, 20),
+        addSeats(event.id, 30),
+      ]);
+
+      expect(responses.map((response) => response.status)).toEqual([200, 200]);
+
+      const updated = await Event.findById(event.id);
+
+      expect(updated?.seatsAvailable).toBe(150);
+    });
   });
-
-  it("handles simultaneous seat additions without losing updates", async () => {
-    const event = await seedEvent();
-
-    const responses = await Promise.all([
-      addSeats(event.id, 20),
-      addSeats(event.id, 30),
-    ]);
-
-    expect(
-      responses.map((response) => response.status),
-    ).toEqual([200, 200]);
-
-    const updated = await Event.findById(event.id);
-
-    expect(updated?.seatsAvailable).toBe(150);
-  });
-});
 });
