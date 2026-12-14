@@ -1,0 +1,2727 @@
+﻿Pasted text(6).txt
+Document
+Incubyte Assessment – Game Plan
+Project: Evently – Event Ticket Booking System
+Deadline: 13 December 2026, 10:00 PM IST
+
+
+The primary focus should be TDD, clean code, business logic, Git history and transparent AI usage. Deployment and CI/CD are additional advantages, not mandatory requirements.
+
+
+1. Technology stack
+Component
+
+
+Technology
+
+
+Frontend
+
+
+React, TypeScript, Tailwind CSS
+
+
+Backend
+
+
+Node.js, Express, TypeScript
+
+
+Database
+
+
+MongoDB, Mongoose
+
+
+Authentication
+
+
+JWT, bcrypt
+
+
+Backend testing
+
+
+Vitest, Supertest
+
+
+Frontend testing
+
+
+Vitest, React Testing Library
+
+
+Code quality
+
+
+ESLint, Prettier
+
+
+Version control
+
+
+Git, GitHub
+
+
+CI/CD
+
+
+GitHub Actions
+
+
+Deployment
+
+
+Vercel, Render, MongoDB Atlas
+
+
+2. Consistent development approach
+For every backend feature, follow the Red-Green-Refactor cycle.
+
+
+RED
+
+
+Write failing tests
+
+
+Understand requirements and identify edge cases. Run tests and commit.
+GREEN
+
+
+Implement functionality
+
+
+Write the minimum implementation needed to pass the tests. Run and commit.
+REFACTOR
+
+
+Improve code quality
+
+
+Remove duplication, improve naming and structure. Run tests again and commit meaningful changes.
+Preserve the actual development history and add AI co-author trailers to commits where AI was used, as explicitly required by Incubyte.
+
+
+3. Development phases
+Phase 1 — Project foundation
+Initialize a fresh Git repository.
+
+
+Configure backend and frontend folder structure.
+
+
+Configure TypeScript, environment variables and MongoDB.
+
+
+Set up testing, ESLint and Prettier.
+
+
+Implement basic server and health endpoint.
+
+
+Verify build and testing commands.
+
+
+Phase 2 — Backend development
+Implement features in the following order using TDD.
+
+
+Step
+
+
+Feature
+
+
+1
+
+
+User registration
+
+
+2
+
+
+User login and JWT
+
+
+3
+
+
+Authentication middleware
+
+
+4
+
+
+Role-based authorization
+
+
+5
+
+
+Event creation
+
+
+6
+
+
+Upcoming event retrieval
+
+
+7
+
+
+Event search and filtering
+
+
+8
+
+
+Event update
+
+
+9
+
+
+Event deletion
+
+
+10
+
+
+Ticket booking
+
+
+11
+
+
+Add seats
+
+
+12
+
+
+My bookings
+
+
+13
+
+
+Booking cancellation
+
+
+14
+
+
+Backend integration and coverage
+
+
+Important business rules:
+
+
+Unique event codes, valid ticket quantities, insufficient seat handling, prevention of past event bookings, concurrent booking protection, booking price preservation, cancellation ownership, seat restoration and prevention of double cancellation.
+
+
+Use database transactions where necessary to maintain booking and seat consistency.
+
+
+Phase 3 — Frontend development
+Build a responsive SPA with the following features.
+
+
+Login and registration pages.
+
+
+Authentication context and protected routes.
+
+
+Upcoming events dashboard.
+
+
+Search and filter functionality.
+
+
+Ticket booking modal.
+
+
+My Bookings page.
+
+
+Booking cancellation.
+
+
+Admin event management.
+
+
+Add seats functionality.
+
+
+Loading, error and empty states.
+
+
+Frontend testing.
+
+
+Phase 4 — Integration, quality and deployment
+Connect and verify the complete application.
+
+
+Test complete user and admin workflows.
+
+
+Run backend and frontend tests.
+
+
+Generate test coverage.
+
+
+Run lint, type checking and production builds.
+
+
+Configure GitHub Actions.
+
+
+Deploy backend and frontend if time permits.
+
+
+Capture application screenshots.
+
+
+Phase 5 — Documentation and submission
+Prepare the README with project overview, features, technology stack, local setup instructions, environment variables, testing instructions, screenshots and the mandatory My AI Usage section.
+
+
+Include the test report and complete, authentic AI conversation histories in the prompts/ directory.
+
+
+The assessment explicitly prohibits summarizing, editing or converting AI conversation histories, except permitted redactions. All sessions used during development must be included.
+
+
+4. Final folder structure
+evently/
+├── backend/
+├── frontend/
+├── prompts/
+│   └── Original AI conversation histories
+├── screenshots/
+├── test-reports/
+├── .github/
+│   └── workflows/
+├── .gitignore
+└── README.md
+This is a suggested structure; the assessment does not mandate specific folder names other than prompts/.
+
+
+5. Final submission checklist
+Submission readiness
+0/14
+
+
+
+
+All mandatory backend endpoints implemented
+
+
+All business rules handled
+
+
+Frontend functionality completed
+
+
+Backend and frontend tests passing
+
+
+Test report included
+
+
+TDD commit history preserved
+
+
+Required AI co-author attribution included
+
+
+README completed
+
+
+Application screenshots included
+
+
+My AI Usage section included
+
+
+All original AI conversations included
+
+
+Credentials and secrets excluded from repository
+
+
+Public GitHub repository or verified Git bundle ready
+
+
+Submission form completed
+6. Immediate priority
+Considering your earlier development progress and that approximately 24 minutes remain before the deadline, prioritize the mandatory deliverables over additional development.
+
+
+Finish documentation, test reports, original AI histories and required attribution. Verify the repository and submit it. Do not risk missing the deadline for optional improvements.
+
+
+Submission link: Incubyte Assessment Submission Form
+
+
+lets start phase 1 first, dont jump to features yet.
+
+
+i made a empty folder evently and did git init. what exact folder structure i shoud keep inside backend and frontend? also i am using local mongodb compass so tell me what packages to instal first for backend setup with typescript and vitest. keep it simple pls
+Let's focus only on Phase 1 – Project Setup. No authentication, events or booking functionality yet.
+
+
+1. Folder structure
+Keep the following structure inside evently:
+
+
+evently/
+├── backend/
+│   ├── src/
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   ├── middlewares/
+│   │   ├── utils/
+│   │   ├── app.ts
+│   │   └── server.ts
+│   ├── tests/
+│   ├── .env
+│   ├── .env.example
+│   ├── package.json
+│   ├── tsconfig.json
+│   └── vitest.config.mts
+├── frontend/
+├── .gitignore
+└── README.md
+Keep the frontend empty for now. We'll initialize it using Vite later.
+
+
+2. Initialize backend
+Run these commands from the project root:
+
+
+mkdir backend
+mkdir frontend
+cd backend
+npm init -y
+
+
+3. Install backend dependencies
+npm install express mongoose dotenv cors
+
+
+Package
+
+
+Purpose
+
+
+express
+
+
+REST API development
+
+
+mongoose
+
+
+MongoDB connection and models
+
+
+dotenv
+
+
+Environment variables
+
+
+cors
+
+
+Allow frontend API requests
+
+
+4. Install development dependencies
+npm install -D typescript tsx @types/node @types/express @types/cors
+
+
+For testing:
+
+
+npm install -D vitest supertest @types/supertest mongodb-memory-server @vitest/coverage-v8
+
+
+For code quality:
+
+
+npm install -D eslint @eslint/js typescript-eslint prettier
+
+
+We'll install JWT and bcrypt when we start authentication.
+
+
+5. Initialize TypeScript
+npx tsc --init
+
+
+6. Local MongoDB configuration
+Create backend/.env:
+
+
+PORT=5000
+MONGODB_URI=mongodb://127.0.0.1:27017/evently
+Use the same connection URI in MongoDB Compass.
+
+
+Remember, Compass is a GUI for MongoDB. Your local MongoDB server must also be running.
+
+
+We'll use local MongoDB for application development and mongodb-memory-server for isolated automated testing.
+
+
+For now, complete these six steps. After that, we'll configure TypeScript, Vitest, Express and the database connection before writing our first health endpoint test.
+
+
+ok done all 6 steps and installed evrything. 
+
+
+now give me the exact config for tsconfig.json, vitest.config.mts and package.json scripts. also i saw in assessment it says "An in-memory database is not sufficient" so using mongodb-memory-server for tests wont violate that rule right? pls confirm and give basic app.ts, server.ts and db connection code so we can test health endpoint.
+Yes, using mongodb-memory-server for automated testing does not violate the assessment requirement, based on its wording.
+
+
+Application: Uses a real, persistent local MongoDB database.
+
+
+Testing: Uses a temporary, isolated MongoDB instance so tests don't affect actual application data.
+
+
+The assessment requires persistent application storage; it does not prohibit temporary test databases.
+
+
+1. backend/tsconfig.json
+Replace the generated configuration with:
+
+
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist", "tests"]
+}
+
+
+We're using CommonJS to keep the backend configuration simple.
+
+
+2. backend/vitest.config.mts
+import { defineConfig } from "vitest/config";
+
+
+export default defineConfig({
+  test: {
+    environment: "node",
+    include: ["tests/**/*.test.ts"],
+    testTimeout: 30000,
+    hookTimeout: 30000,
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "html"],
+      include: ["src/**/*.ts"],
+      exclude: ["src/server.ts"],
+    },
+  },
+});
+
+
+The longer timeout allows MongoDB test instances enough time to start.
+
+
+3. backend/package.json
+Replace only the scripts section:
+
+
+"scripts": {
+  "dev": "tsx watch src/server.ts",
+  "start": "node dist/server.js",
+  "build": "tsc",
+  "typecheck": "tsc --noEmit",
+  "test": "vitest run",
+  "test:watch": "vitest",
+  "test:coverage": "vitest run --coverage",
+  "lint": "eslint .",
+  "format": "prettier --write ."
+}
+
+
+Don't replace the entire package.json. Keep your installed dependencies.
+
+
+4. Database connection
+backend/src/config/database.ts
+
+
+import mongoose from "mongoose";
+
+
+export async function connectDB(uri: string): Promise<void> {
+  await mongoose.connect(uri);
+  console.log("MongoDB connected successfully");
+}
+
+
+5. Basic Express application
+backend/src/app.ts
+
+
+import express from "express";
+import cors from "cors";
+
+
+const app = express();
+
+
+app.use(cors());
+app.use(express.json());
+
+
+export default app;
+
+
+We are intentionally not implementing the health endpoint yet because we need to write its failing test first.
+
+
+6. Server setup
+backend/src/server.ts
+
+
+import dotenv from "dotenv";
+import app from "./app";
+import { connectDB } from "./config/database";
+
+
+dotenv.config();
+
+
+const PORT = process.env.PORT || 5000;
+
+
+async function startServer() {
+  try {
+    const uri = process.env.MONGODB_URI;
+
+
+    if (!uri) {
+      throw new Error("MONGODB_URI is missing");
+    }
+
+
+    await connectDB(uri);
+
+
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("Failed to start server:", error);
+    process.exit(1);
+  }
+}
+
+
+startServer();
+
+
+Why separate app.ts and server.ts?
+
+
+Supertest can import the Express application directly without starting the actual server or connecting to the development database.
+
+
+7. Environment and Git configuration
+backend/.env.example
+
+
+PORT=5000
+MONGODB_URI=mongodb://127.0.0.1:27017/evently
+Root .gitignore:
+
+
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+8. Verify the setup
+Run from the backend folder:
+
+
+npm run typecheck
+npm run build
+npm run dev
+
+
+Expected output:
+
+
+MongoDB connected successfully
+Server running on port 5000
+ESLint configuration is still pending, so we'll configure it before running lint.
+
+
+9. Commit the initial setup
+Stop the server using Ctrl+C, then run:
+
+
+cd ..
+git add .
+git commit -m "chore: initialize backend with TypeScript and Vitest" -m "Co-authored-by: ChatGPT <AI@users.noreply.github.com>"
+
+
+The co-author trailer is included because Incubyte explicitly requires attribution for AI-assisted commits.
+
+
+Next step: Write a failing test for GET /api/health, then implement the endpoint and make the test pass. This will be our first Red-Green TDD cycle.
+
+
+bhai typecheck aur build toh chal gya but jab npm run dev chalaya toh error aa rha h:
+MongooseServerSelectionError: connect ECONNREFUSED 127.0.0.1:27017
+
+
+shayad local mongodb service start nhi h ya compass me kuch krna padega? ek baar bta de kaise fix kru. 
+
+
+aur ek chiz, ab jab hum health endpoint ka test likhenge toh kya kya check krna chahiye usme? sirf status 200 ok ya kuch timestamp ya db connection status bhi test krna chahiye? aur phir uske baad frontend bhi setup kr lete h pehle ya direct backend auth pe jaye?
+Bhai, ECONNREFUSED 127.0.0.1:27017 ka matlab hai ki tumhara backend MongoDB se connect karne ki koshish kar raha hai, lekin us port par MongoDB server available nahi hai.
+
+
+1. MongoDB connection fix
+PowerShell ko Run as Administrator karke ye command chalao:
+
+
+Get-Service *Mongo*
+
+
+Agar MongoDB ka status Stopped hai, toh:
+
+
+Start-Service MongoDB
+
+
+Phir verify karo:
+
+
+Get-Service MongoDB
+
+
+Status Running aana chahiye.
+
+
+Ab MongoDB Compass open karo aur is URI se connect karo:
+
+
+mongodb://127.0.0.1:27017
+Phir backend terminal mein:
+
+
+npm run dev
+
+
+Agar Get-Service *Mongo* ka koi output nahi aata, toh ho sakta hai MongoDB Community Server installed na ho ya service configure na ho. Sirf Compass install karne se MongoDB server nahi chalta.
+
+
+2. Health endpoint mein kya test karein?
+Mere hisaab se abhi simple health endpoint rakhna chahiye.
+
+
+Test case
+
+
+Expected result
+
+
+GET /api/health
+
+
+Status 200
+
+
+Response body
+
+
+status: "ok"
+
+
+Response content type
+
+
+JSON
+
+
+Expected response:
+
+
+{
+  "status": "ok"
+}
+
+
+Timestamp: Optional hai, abhi zarurat nahi hai.
+
+
+Database connection status: Useful hai, lekin health endpoint mein compulsory nahi hai. Baad mein /api/ready endpoint bana sakte hain jo database connectivity check kare aur connection unavailable hone par 503 return kare.
+
+
+Health endpoint ka main purpose hai check karna ki API running aur responsive hai.
+
+
+3. Frontend pehle ya backend authentication?
+Mera suggestion hai ki pehle dono ka basic setup complete kar lete hain.
+
+
+Phase 1 progress
+
+
+3/8 completed
+Git initialization
+
+
+Backend packages installation
+
+
+TypeScript and Vitest configuration
+
+
+MongoDB connection
+
+
+Health endpoint (Red-Green-Refactor)
+
+
+ESLint and Prettier configuration
+
+
+React + TypeScript + Tailwind setup
+
+
+Final Phase 1 verification
+
+
+Uske baad Phase 2 mein backend authentication se start karenge. Frontend mein abhi koi feature implement nahi karenge.
+
+
+Abhi sirf MongoDB connection fix karo. Uske baad health endpoint ka failing test likhenge aur apna first TDD cycle start karenge.
+
+
+ok done, mongodb service was stoped so i started it and now its connecting fine and server runing on port 5000.
+
+
+now lets write the failing test first for health endpoint like u said (red step). give me the test file code and tell me where to put it. also can we test a unknown route like /api/unknown-route returning 404 in same file or keep it seperate?
+Great, now we'll start our first TDD cycle — Red step.
+
+
+Yes, we can test the unknown route in the same file. Since both are basic application-level tests, let's name the file app.test.ts instead of health.test.ts.
+
+
+1. Create the test file
+Location: backend/tests/app.test.ts
+
+
+import { describe, it, expect } from "vitest";
+import request from "supertest";
+import app from "../src/app";
+
+
+describe("Application", () => {
+  it("should return 200 and ok status for health endpoint", async () => {
+    const response = await request(app).get("/api/health");
+
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ status: "ok" });
+    expect(response.headers["content-type"]).toMatch(/json/);
+  });
+
+
+  it("should return 404 for an unknown route", async () => {
+    const response = await request(app).get("/api/unknown-route");
+
+
+    expect(response.status).toBe(404);
+  });
+});
+
+
+2. Run the tests
+From the backend directory:
+
+
+npm test
+
+
+Expected results:
+
+
+Health endpoint
+
+
+Expected 200, received 404
+FAIL
+
+
+Unknown route
+
+
+Expected 404, received 404
+PASS
+
+
+Expected: 1 failed, 1 passed
+
+
+The unknown route test should pass because Express returns 404 by default. The health test should fail because we haven't implemented the endpoint yet.
+
+
+3. Commit the Red step
+Once you verify the expected failure, run:
+
+
+git add tests/app.test.ts
+git commit -m "test: add health endpoint and unknown route tests" -m "Co-authored-by: ChatGPT <AI@users.noreply.github.com>"
+
+
+The attribution is required by the assessment for AI-assisted tests.
+
+
+Don't modify app.ts yet. First run the tests and share the output. Then we'll move to the Green step.
+
+
+ow for green step, should we put the health route direct inside app.ts or make a seprate routes folder/file for health? and can we also add a test case where POST or wrong method is called on /api/health, or is that overkill right now? tell me what to write for green step.
+For now, keep the health route directly inside app.ts. Creating a separate route, controller and service for such a simple endpoint would be unnecessary.
+
+
+Regarding the POST request test, it's a valid edge case, but Express already returns 404 for unhandled routes and methods. We don't need to test every HTTP method right now.
+
+
+1. Green step — Implement health endpoint
+Update backend/src/app.ts:
+
+
+import express from "express";
+import cors from "cors";
+
+
+const app = express();
+
+
+app.use(cors());
+app.use(express.json());
+
+
+app.get("/api/health", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
+
+export default app;
+
+
+This is the minimum implementation required to pass our existing tests.
+
+
+2. Run tests
+npm test
+
+
+Expected output:
+
+
+Health endpoint returns 200 and ok status
+
+
+Unknown route returns 404
+
+
+Expected: 2 passed, 0 failed
+
+
+Also verify TypeScript and build:
+
+
+npm run typecheck
+npm run build
+
+
+3. Commit the Green step
+git add src/app.ts
+git commit -m "feat: implement health endpoint" -m "Co-authored-by: ChatGPT <AI@users.noreply.github.com>"
+
+
+The co-author trailer is required by the assessment's AI usage policy.
+
+
+4. Refactor step
+No refactoring is needed right now because:
+
+
+The implementation is simple and readable.
+
+
+There is no code duplication.
+
+
+There is no unnecessary abstraction.
+
+
+We shouldn't refactor just for the sake of making another commit.
+
+
+Next step: Configure ESLint and Prettier, then initialize the React + TypeScript + Tailwind frontend.
+
+
+now give me eslint and prettier setup for backend so npm run lint and npm run format work properly. also if we add any small test case later for config or env or health, what else could we check? keep it simple and tell me how to init frontend with vite + tailwind after this
+Now we'll finish the backend configuration and initialize the frontend. No actual features yet.
+
+
+1. ESLint configuration
+Create backend/eslint.config.mjs:
+
+
+import js from "@eslint/js";
+import tseslint from "typescript-eslint";
+
+
+export default tseslint.config(
+  {
+    ignores: ["dist/**", "coverage/**", "node_modules/**"],
+  },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    rules: {
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_" },
+      ],
+    },
+  }
+);
+
+
+The argsIgnorePattern allows unused parameters such as _req in our health endpoint.
+
+
+2. Prettier configuration
+Create backend/.prettierrc.json:
+
+
+{
+  "semi": true,
+  "singleQuote": false,
+  "tabWidth": 2,
+  "trailingComma": "all",
+  "printWidth": 100
+}
+
+
+Create backend/.prettierignore:
+
+
+node_modules
+dist
+coverage
+package-lock.json
+3. Verify backend setup
+Run these commands inside backend:
+
+
+npm run format
+npm run lint
+npm run typecheck
+npm test
+npm run test:coverage
+npm run build
+
+
+All commands should complete successfully. We haven't verified them on your machine yet.
+
+
+4. Additional test cases
+We can add these later when we implement proper environment validation and error handling.
+
+
+Test case
+
+
+Expected behaviour
+
+
+Missing MongoDB URI
+
+
+Configuration error
+
+
+Missing PORT
+
+
+Default to 5000
+
+
+Invalid PORT
+
+
+Configuration error
+
+
+Missing JWT secret
+
+
+Configuration error
+
+
+POST /api/health
+
+
+Return 404
+
+
+Unknown route
+
+
+Return 404
+
+
+No need to implement all these right now. We'll add meaningful tests when the corresponding functionality is introduced.
+
+
+5. Initialize frontend
+From the backend directory:
+
+
+cd ../frontend
+npm create vite@7 . -- --template react-ts
+npm install
+
+
+If asked to install and start automatically, select No.
+
+
+We're choosing Vite 7 for compatibility with your Node.js v22.17.1 environment.
+
+
+6. Install Tailwind CSS
+We'll use Tailwind CSS v4 with its Vite plugin.
+
+
+npm install tailwindcss @tailwindcss/vite
+
+
+Update frontend/vite.config.ts:
+
+
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+});
+
+
+Replace everything inside frontend/src/index.css with:
+
+
+@import "tailwindcss";
+
+
+Replace frontend/src/App.tsx with:
+
+
+function App() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-gray-100">
+      <h1 className="text-4xl font-bold text-blue-600">
+        Evently
+      </h1>
+    </div>
+  );
+}
+
+
+export default App;
+
+
+7. Verify frontend
+npm run dev
+
+
+Open http://localhost:5173.
+
+
+You should see a blue Evently heading centered on a light grey background.
+
+
+8. Phase 1 remaining tasks
+
+
+Git initialization
+
+
+Backend dependencies
+
+
+TypeScript and Vitest configuration
+
+
+MongoDB connection
+
+
+Health endpoint TDD
+
+
+ESLint and Prettier verification
+
+
+React and Tailwind setup
+
+
+Frontend testing configuration
+
+
+Final verification and commits
+Keep the required AI attribution in your commits.
+
+
+Once this is working, we'll configure frontend testing and complete Phase 1 before moving to authentication.
+
+
+done all of that. backend format, lint, typecheck, coverage everything ran clean. also init frontend with vite + tailwind v4 and tested on localhost:5173, blue Evently text showing properly. i commited both backend lint config and frontend setup separately with co-author.
+
+
+now give me frontend testing setup (vitest + react testing library) and a small initial test for App.tsx so we can close phase 1. also tell me what packages to install for auth in backend next (like bcryptjs, jsonwebtoken, zod etc) so we can jump straight into user registration TDD right after this.
+what is it exaplain the vitest and other testing stufff
+Before setting up frontend testing, let's understand what these testing libraries actually do and why we are using them in Evently.
+
+
+1. What are these testing tools?
+Tool
+
+
+Purpose
+
+
+Vitest
+
+
+Runs automated tests and checks whether they pass or fail.
+
+
+Supertest
+
+
+Tests backend API endpoints without manually starting the server.
+
+
+React Testing Library
+
+
+Tests React components from the user's perspective.
+
+
+jsdom
+
+
+Simulates a browser environment inside Node.js.
+
+
+jest-dom
+
+
+Provides additional assertions for HTML elements.
+
+
+user-event
+
+
+Simulates user interactions like clicking and typing.
+
+
+coverage-v8
+
+
+Reports how much of our source code is executed by tests.
+
+
+mongodb-memory-server
+
+
+Creates an isolated MongoDB instance for database testing.
+
+
+How does frontend testing work?
+Vitest
+
+
+Runs the test cases
+React Testing Library
+
+
+Renders React components
+jsdom
+
+
+Simulates the browser DOM
+jest-dom
+
+
+Checks expected UI behaviour
+✓ Test passed
+
+
+✗ Test failed
+
+
+For example, when we develop the login page, we can automatically test whether the login form appears, whether users can enter credentials and whether an error message appears for invalid credentials.
+
+
+We don't need to manually open the browser every time.
+
+
+2. Install frontend testing packages
+Inside the frontend directory:
+
+
+npm install -D vitest@3 @vitest/coverage-v8@3 jsdom@26 @testing-library/react @testing-library/dom @testing-library/jest-dom @testing-library/user-event
+
+
+We're using Vitest 3 and jsdom 26 for compatibility with our existing Vite and Node.js setup.
+
+
+3. Configure Vitest
+Update frontend/vite.config.ts:
+
+
+import { defineConfig } from "vitest/config";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  test: {
+    environment: "jsdom",
+    setupFiles: ["./tests/setup.ts"],
+    include: ["tests/**/*.test.tsx"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "html"],
+      include: ["src/**/*.{ts,tsx}"],
+    },
+  },
+});
+
+
+4. Create testing folder
+frontend/
+├── src/
+│   ├── App.tsx
+│   ├── main.tsx
+│   └── index.css
+├── tests/
+│   ├── setup.ts
+│   └── app.test.tsx
+├── vite.config.ts
+└── package.json
+tests/setup.ts
+import "@testing-library/jest-dom/vitest";
+import { cleanup } from "@testing-library/react";
+import { afterEach } from "vitest";
+
+
+afterEach(() => {
+  cleanup();
+});
+
+
+cleanup() removes rendered components after each test so that previous tests don't interfere with subsequent tests.
+
+
+5. Write our first frontend test
+frontend/tests/app.test.tsx
+
+
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import App from "../src/App";
+
+
+describe("App", () => {
+  it("should display the Evently heading", () => {
+    render(<App />);
+
+
+    expect(
+      screen.getByRole("heading", { name: "Evently" })
+    ).toBeInTheDocument();
+  });
+});
+
+
+Understand the test
+Function
+
+
+Meaning
+
+
+describe()
+
+
+Groups related test cases.
+
+
+it()
+
+
+Defines an individual test case.
+
+
+render()
+
+
+Renders a React component.
+
+
+screen.getByRole()
+
+
+Finds an element in the rendered DOM.
+
+
+expect()
+
+
+Defines the expected result.
+
+
+toBeInTheDocument()
+
+
+Checks whether the element exists.
+
+
+This test should pass immediately because we have already implemented the Evently heading. It's a setup verification test, not a Red-Green TDD cycle.
+
+
+6. Add package.json scripts
+Add these to the existing frontend scripts:
+
+
+"test": "vitest run",
+"test:watch": "vitest",
+"test:coverage": "vitest run --coverage",
+"typecheck": "tsc -b"
+
+
+Run:
+
+
+npm test
+npm run test:coverage
+npm run lint
+npm run typecheck
+npm run build
+
+
+Expected result: one passing test and successful verification. These commands still need to be verified on your machine.
+
+
+7. Commit frontend testing setup
+From the frontend directory:
+
+
+git add .
+git commit -m "test: configure frontend testing and add initial app test" -m "Co-authored-by: ChatGPT <AI@users.noreply.github.com>"
+
+
+8. Packages required for Phase 2 — Authentication
+Move to the backend:
+
+
+cd ../backend
+npm install bcryptjs jsonwebtoken zod
+npm install -D @types/jsonwebtoken
+
+
+Package
+
+
+Purpose
+
+
+bcryptjs
+
+
+Hash and verify passwords securely.
+
+
+jsonwebtoken
+
+
+Generate and verify JWT tokens.
+
+
+zod
+
+
+Validate request bodies and environment variables.
+
+
+@types/jsonwebtoken
+
+
+TypeScript type definitions for JWT.
+
+
+bcryptjs and Zod already provide TypeScript definitions.
+
+
+Phase 1 status
+Git repository initialization
+Backend project setup
+TypeScript configuration
+MongoDB connection
+Backend testing setup
+Health endpoint TDD
+ESLint and Prettier
+React and Tailwind setup
+Frontend testing verification and commit
+
+
+Once the frontend tests pass and the setup is committed, Phase 1 is officially complete.
+
+
+In Phase 2, we'll start with user registration requirements, identify test cases, write failing tests and then implement the registration API. No jumping directly into implementation.
+
+
+what tddd why to use it then give the next step one
+What is TDD?
+TDD stands for Test-Driven Development. It is a software development approach where we write test cases before implementing the actual functionality.
+
+
+Instead of writing code first and testing it later, we define the expected behaviour first and then write code to satisfy it.
+
+
+How does TDD work?
+RED
+
+
+Write a failing test
+
+
+Define the expected behaviour before implementation.
+GREEN
+
+
+Make the test pass
+
+
+Write the minimum code required.
+REFACTOR
+
+
+Improve the code
+
+
+Improve readability and maintainability without breaking tests.
+Why do we use TDD?
+Helps understand requirements before implementation.
+
+
+Identifies bugs and edge cases early.
+
+
+Prevents existing functionality from breaking when adding new features.
+
+
+Encourages clean and maintainable code.
+
+
+Gives developers confidence when modifying code.
+
+
+TDD is a development methodology, whereas Vitest is a tool used to execute tests.
+
+
+Phase 2 — Step 1: User registration
+Before writing any code, let's decide what our registration API should do.
+
+
+Endpoint: POST /api/auth/register
+
+
+Request body:
+
+
+{
+  "name": "Uttam",
+  "email": "uttam@example.com",
+  "password": "Password123"
+}
+
+
+Test cases
+Scenario
+
+
+Expected result
+
+
+Valid registration details
+
+
+201 Created
+
+
+Email already registered
+
+
+409 Conflict
+
+
+Missing required fields
+
+
+400 Bad Request
+
+
+Invalid email format
+
+
+400 Bad Request
+
+
+Password shorter than 8 characters
+
+
+400 Bad Request
+
+
+Password stored in database
+
+
+Must be hashed
+
+
+Password in API response
+
+
+Must not be returned
+
+
+User tries to register as admin
+
+
+Must not gain admin privileges
+
+
+Default user role
+
+
+user
+
+
+These are our proposed registration rules. The minimum password length and HTTP status conventions are our design decisions, not explicit assessment requirements.
+
+
+For now, review these test cases and think about whether we are missing any scenarios.
+
+
+After that, we'll write backend/tests/auth.test.ts and execute the Red step, without implementing the registration functionality.
+
+
+ok got it, tdd concept clear now. the test cases u listed cover most main stuff already.
+
+
+ek do chize aur dimag me aa rhi h jo hum test me daal skte h:
+- agar user email capital letters me daale jaise Uttam@Example.com toh duplicate check fail na ho, matlab email lowercase me trim hoke save hona chahiye aur same email capital/small me dobara register kre toh 409 aana chahiye
+- name ya password sirf empty spaces "   " bhej de koi toh woh bhi 400 bad request aana chahiye
+- password me thoda basic rule rakh skte h kya jaise kam se kam ek number ya letter ho, ya sirf 8 char length hi kaafi h?
+- aur jab 201 success response aaye toh usme user ka id, name, email, role return hona chahiye (token register pe dena h ya sirf login pe?)
+
+
+let me know if these make sense or if any of them is overcomplicating. after this lets write the failing tests in backend/tests/auth.test.ts for red step!
+Yes, all these test cases make sense. Especially email normalization and whitespace validation. These are practical edge cases, not overengineering.
+
+
+1. Finalize registration rules
+Requirement
+
+
+Decision
+
+
+Email
+
+
+Trim and convert to lowercase
+
+
+Duplicate email
+
+
+Case-insensitive, return 409
+
+
+Name
+
+
+Trim and reject whitespace-only values
+
+
+Password
+
+
+Minimum 8 characters, reject whitespace-only values
+
+
+Password complexity
+
+
+No mandatory number or special character for now
+
+
+Default role
+
+
+user
+
+
+Admin registration
+
+
+Cannot gain admin privileges through public registration
+
+
+Successful response
+
+
+Return id, name, email and role
+
+
+JWT token
+
+
+Return only during login
+
+
+Password storage
+
+
+Store hashed password
+
+
+We should not trim passwords before hashing because spaces can intentionally be part of a password.
+
+
+Keeping token generation separate from registration also makes both APIs simpler to implement and test.
+
+
+These are our chosen API design rules, not additional mandatory requirements from Incubyte.
+
+
+2. Red step — Registration tests
+Create backend/tests/auth.test.ts.
+
+
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+  beforeEach,
+} from "vitest";
+import request from "supertest";
+import mongoose from "mongoose";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import bcrypt from "bcryptjs";
+import app from "../src/app";
+
+
+let mongoServer: MongoMemoryServer;
+
+
+const validUser = {
+  name: "Uttam",
+  email: "uttam@example.com",
+  password: "Password123",
+};
+
+
+beforeAll(async () => {
+  mongoServer = await MongoMemoryServer.create();
+  await mongoose.connect(mongoServer.getUri());
+});
+
+
+beforeEach(async () => {
+  await mongoose.connection.dropDatabase();
+});
+
+
+afterAll(async () => {
+  await mongoose.disconnect();
+  await mongoServer.stop();
+});
+
+
+describe("POST /api/auth/register", () => {
+  it("should register a user with valid details", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send(validUser);
+
+
+    expect(response.status).toBe(201);
+
+
+    expect(response.body.user).toEqual({
+      id: expect.any(String),
+      name: validUser.name,
+      email: validUser.email,
+      role: "user",
+    });
+
+
+    expect(response.body.user).not.toHaveProperty("password");
+    expect(response.body).not.toHaveProperty("token");
+  });
+
+
+  it("should reject duplicate email", async () => {
+    await request(app)
+      .post("/api/auth/register")
+      .send(validUser)
+      .expect(201);
+
+
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send(validUser);
+
+
+    expect(response.status).toBe(409);
+  });
+
+
+  it("should normalize email before saving", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({
+        ...validUser,
+        email: "  Uttam@Example.COM  ",
+      });
+
+
+    expect(response.status).toBe(201);
+    expect(response.body.user.email).toBe("uttam@example.com");
+
+
+    const user = await mongoose.connection
+      .collection("users")
+      .findOne({ email: "uttam@example.com" });
+
+
+    expect(user).not.toBeNull();
+  });
+
+
+  it("should reject duplicate email regardless of case", async () => {
+    await request(app)
+      .post("/api/auth/register")
+      .send(validUser)
+      .expect(201);
+
+
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({
+        ...validUser,
+        email: "Uttam@Example.COM",
+      });
+
+
+    expect(response.status).toBe(409);
+  });
+
+
+  it.each(["name", "email", "password"])(
+    "should reject missing %s",
+    async (field) => {
+      const payload = { ...validUser };
+
+
+      delete payload[field as keyof typeof payload];
+
+
+      const response = await request(app)
+        .post("/api/auth/register")
+        .send(payload);
+
+
+      expect(response.status).toBe(400);
+    },
+  );
+
+
+  it("should reject invalid email format", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({
+        ...validUser,
+        email: "invalid-email",
+      });
+
+
+    expect(response.status).toBe(400);
+  });
+
+
+  it("should reject password shorter than 8 characters", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({
+        ...validUser,
+        password: "abc123",
+      });
+
+
+    expect(response.status).toBe(400);
+  });
+
+
+  it("should reject whitespace-only name", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({
+        ...validUser,
+        name: "   ",
+      });
+
+
+    expect(response.status).toBe(400);
+  });
+
+
+  it("should reject whitespace-only password", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({
+        ...validUser,
+        password: "        ",
+      });
+
+
+    expect(response.status).toBe(400);
+  });
+
+
+  it("should trim the user name", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({
+        ...validUser,
+        name: "  Uttam  ",
+      });
+
+
+    expect(response.status).toBe(201);
+    expect(response.body.user.name).toBe("Uttam");
+  });
+
+
+  it("should store a hashed password in the database", async () => {
+    await request(app)
+      .post("/api/auth/register")
+      .send(validUser)
+      .expect(201);
+
+
+    const user = await mongoose.connection
+      .collection("users")
+      .findOne({ email: validUser.email });
+
+
+    expect(user).not.toBeNull();
+    expect(user!.password).not.toBe(validUser.password);
+
+
+    expect(
+      await bcrypt.compare(validUser.password, user!.password),
+    ).toBe(true);
+  });
+
+
+  it("should not allow users to register as admin", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({
+        ...validUser,
+        role: "admin",
+      });
+
+
+    expect(response.status).toBe(201);
+    expect(response.body.user.role).toBe("user");
+
+
+    const user = await mongoose.connection
+      .collection("users")
+      .findOne({ email: validUser.email });
+
+
+    expect(user?.role).toBe("user");
+  });
+});
+
+
+3. Understand the new testing functions
+Function
+
+
+Purpose
+
+
+beforeAll()
+
+
+Starts the test database before all tests.
+
+
+beforeEach()
+
+
+Clears the test database before each test.
+
+
+afterAll()
+
+
+Disconnects and stops the test database.
+
+
+it.each()
+
+
+Runs the same test with different inputs.
+
+
+bcrypt.compare()
+
+
+Verifies that the stored hash matches the original password.
+
+
+We are accessing the users collection directly because we haven't implemented the User model yet.
+
+
+4. Run the Red step
+Inside backend:
+
+
+npm test
+
+
+Expected result:
+
+
+app.test.ts
+
+
+2 passed
+
+
+auth.test.ts
+
+
+14 failed
+
+
+The registration tests should fail because /api/auth/register doesn't exist yet. Verify that they fail for this reason rather than a database setup error.
+
+
+5. Commit the failing tests
+git add tests/auth.test.ts
+git commit -m "test: add user registration test cases" -m "Co-authored-by: ChatGPT <AI@users.noreply.github.com>"
+
+
+Don't implement the User model or registration API yet. First verify the Red step. Then we'll move to the Green step with the User model, Zod validation, authentication service, controller and routes.
+
+
+bhai jab npm test chalaya toh bcryptjs ka error aa gya kyuki abhi tak install nhi kiya tha, toh mene bcryptjs, jsonwebtoken, zod aur unke @types install kr liye aur ab 14 failed aa rha h (404 expected 201) aur commit bhi kr diya red step.
+
+
+now give me the green step code fast — User model, zod validation, auth service, controller, routes and wire it into app.ts so all 14 tests pass. keep it clean and simple so we can connect frontend register page right after this!
+Perfect bhai, Red step complete. Now we'll implement the registration API to make all 14 tests pass.
+
+
+1. User model
+backend/src/models/user.model.ts
+
+
+import mongoose, { Schema } from "mongoose";
+
+
+const userSchema = new Schema(
+  {
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    password: {
+      type: String,
+      required: true,
+      select: false,
+    },
+    role: {
+      type: String,
+      enum: ["user", "admin"],
+      default: "user",
+    },
+  },
+  {
+    timestamps: true,
+  },
+);
+
+
+export const User = mongoose.model("User", userSchema);
+
+
+2. Zod validation
+Create a validators folder inside src.
+
+
+backend/src/validators/auth.validator.ts
+
+
+import { z } from "zod";
+
+
+export const registerSchema = z.object({
+  name: z.string().trim().min(1, "Name is required"),
+
+
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Invalid email address"),
+
+
+  password: z
+    .string()
+    .min(8, "Password must contain at least 8 characters")
+    .refine(
+      (password) => password.trim().length > 0,
+      "Password cannot contain only spaces",
+    )
+    .refine(
+      (password) => Buffer.byteLength(password, "utf8") <= 72,
+      "Password cannot exceed 72 bytes",
+    ),
+});
+
+
+export type RegisterInput = z.infer<typeof registerSchema>;
+
+
+Zod removes unknown fields by default, so a user-supplied role: "admin" won't be passed to our service.
+
+
+I've also added a 72-byte password limit because bcrypt otherwise silently truncates longer passwords.
+
+
+3. Authentication service
+backend/src/services/auth.service.ts
+
+
+import bcrypt from "bcryptjs";
+import { User } from "../models/user.model";
+import type { RegisterInput } from "../validators/auth.validator";
+
+
+export async function registerUser(data: RegisterInput) {
+  const existingUser = await User.findOne({
+    email: data.email,
+  });
+
+
+  if (existingUser) {
+    return null;
+  }
+
+
+  const hashedPassword = await bcrypt.hash(data.password, 10);
+
+
+  const user = await User.create({
+    name: data.name,
+    email: data.email,
+    password: hashedPassword,
+    role: "user",
+  });
+
+
+  return {
+    id: user._id.toString(),
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  };
+}
+
+
+4. Authentication controller
+backend/src/controllers/auth.controller.ts
+
+
+import type { Request, Response } from "express";
+import { registerSchema } from "../validators/auth.validator";
+import { registerUser } from "../services/auth.service";
+
+
+export async function register(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  const result = registerSchema.safeParse(req.body);
+
+
+  if (!result.success) {
+    res.status(400).json({
+      message: "Validation failed",
+      errors: result.error.issues.map((issue) => issue.message),
+    });
+    return;
+  }
+
+
+  try {
+    const user = await registerUser(result.data);
+
+
+    if (!user) {
+      res.status(409).json({
+        message: "Email already registered",
+      });
+      return;
+    }
+
+
+    res.status(201).json({ user });
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === 11000
+    ) {
+      res.status(409).json({
+        message: "Email already registered",
+      });
+      return;
+    }
+
+
+    res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+}
+
+
+MongoDB error 11000 handles duplicate-key errors, including concurrent registration requests when the unique index is present.
+
+
+5. Authentication routes
+backend/src/routes/auth.routes.ts
+
+
+import { Router } from "express";
+import { register } from "../controllers/auth.controller";
+
+
+const router = Router();
+
+
+router.post("/register", register);
+
+
+export default router;
+
+
+6. Update app.ts
+backend/src/app.ts
+
+
+import express from "express";
+import cors from "cors";
+import authRoutes from "./routes/auth.routes";
+
+
+const app = express();
+
+
+app.use(cors());
+app.use(express.json());
+
+
+app.get("/api/health", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
+
+app.use("/api/auth", authRoutes);
+
+
+export default app;
+
+
+7. Small correction in auth.test.ts
+Replace this:
+
+
+beforeEach(async () => {
+  await mongoose.connection.dropDatabase();
+});
+
+
+With:
+
+
+beforeEach(async () => {
+  const collections = mongoose.connection.collections;
+
+
+  for (const collection of Object.values(collections)) {
+    await collection.deleteMany({});
+  }
+});
+
+
+Also import the User model and initialize its indexes after connecting in beforeAll:
+
+
+import { User } from "../src/models/user.model";
+
+
+beforeAll(async () => {
+  mongoServer = await MongoMemoryServer.create();
+  await mongoose.connect(mongoServer.getUri());
+  await User.init();
+});
+
+
+This is necessary because dropDatabase() also removes indexes, including our unique email index. We want to clear documents between tests without removing those indexes.
+
+
+8. Registration flow
+POST /api/auth/register
+
+
+Auth Routes
+Auth Controller
+
+
+Zod validation
+Auth Service
+
+
+Duplicate check and password hashing
+User Model → MongoDB
+201 Created
+
+
+Return user details
+9. Run verification
+npm run format
+npm run lint
+npm run typecheck
+npm test
+npm run build
+
+
+Expected result:
+
+
+app.test.ts
+
+
+2 passed
+
+
+auth.test.ts
+
+
+14 passed
+
+
+Expected: 16 passed, 0 failed
+
+
+I haven't executed this code against your local repository, so verify the actual output.
+
+
+10. Green step commit
+Once everything passes:
+
+
+git add src tests/auth.test.ts
+git commit -m "feat(auth): implement user registration" -m "Co-authored-by: ChatGPT <AI@users.noreply.github.com>"
+
+
+Next step: User login TDD, followed by JWT authentication and role-based authorization. I suggest completing backend authentication before connecting the frontend registration and login pages together.
+
+
+bhai all 16 tests pass ho gye aur commit bhi kr diya green step ka. but ek chiz notice kri ki zod v4 me shayd z.string().email() pe koi deprecation warning ya kuch aa rha tha kya, ya abhi toh bas test pass ho gye?
+
+
+abhi ek kaam krte h, login ka tdd shuru krne se pehle ya uske saath hi, pehle frontend me ek basic register form bna k backend se connect kr k dekh lete h kya? taaki ek pura flow end to end dikh jaye ki register kaam kr rha h. ya pehle login ka red test likh le? bta kya krna h aur test case bhi bta dena login k liy
+
+
+
+
+baaki ab hum dusri chat me krte hain jisse context fulll  na sh ho jaye
+Bhai, pehle backend authentication complete karte hain, phir frontend registration aur login pages ek saath connect karenge. Isse baar-baar backend aur frontend ke beech switch nahi karna padega.
+
+
+Zod v4 deprecation
+Haan, Zod v4 mein z.string().email() deprecated hai, lekin abhi bhi supported hai.
+
+
+Recommended syntax:
+
+
+email: z.string().trim().toLowerCase().pipe(
+  z.email("Invalid email address")
+),
+
+
+Is change ko registration ke Refactor step mein kar sakte hain. Change karne ke baad saare tests dobara run karna.
+
+
+Summary for the next chat
+Ye directly new chat mein paste kar dena:
+
+
+Evently – Development Progress
+We are building an Event Ticket Booking System for the Incubyte Software Craftsperson assessment using TDD.
+
+
+Technology Stack
+Backend: Node.js, Express, TypeScript
+
+
+Frontend: React, TypeScript, Vite 7, Tailwind CSS v4
+
+
+Database: Local MongoDB, Mongoose
+
+
+Authentication: bcryptjs, JWT
+
+
+Validation: Zod v4
+
+
+Backend testing: Vitest, Supertest, mongodb-memory-server
+
+
+Frontend testing: Vitest, React Testing Library, jsdom
+
+
+Code quality: ESLint, Prettier
+
+
+Development Approach
+Follow Red-Green-Refactor for every backend feature.
+
+
+Discuss requirements and identify test cases.
+
+
+Write failing tests and verify the failure.
+
+
+Commit the Red step.
+
+
+Implement the functionality.
+
+
+Run tests and verify the Green step.
+
+
+Commit the implementation.
+
+
+Refactor wherever necessary and rerun tests.
+
+
+Keep the implementation simple, clean and maintainable. Follow the assessment's AI attribution and conversation history requirements.
+
+
+Phase 1 – Project Setup
+Completed:
+
+
+Fresh Git repository initialized.
+
+
+Backend and frontend folder structure created.
+
+
+TypeScript, Vitest, ESLint and Prettier configured.
+
+
+Local MongoDB connected successfully.
+
+
+Backend running on port 5000.
+
+
+Frontend running on port 5173.
+
+
+React and Tailwind working.
+
+
+Health endpoint implemented using TDD.
+
+
+GET /api/health returns 200 with { status: "ok" }.
+
+
+Unknown routes return 404.
+
+
+Frontend testing configuration was provided in the previous chat. Confirm its verification status if needed.
+
+
+Phase 2 – Backend Development
+User Registration – Completed
+Endpoint: POST /api/auth/register
+
+
+Files created:
+
+
+src/models/user.model.ts
+
+
+src/validators/auth.validator.ts
+
+
+src/services/auth.service.ts
+
+
+src/controllers/auth.controller.ts
+
+
+src/routes/auth.routes.ts
+
+
+tests/auth.test.ts
+
+
+Registration rules:
+
+
+Name is trimmed and required.
+
+
+Email is trimmed and converted to lowercase.
+
+
+Duplicate emails return 409.
+
+
+Password must contain at least 8 characters.
+
+
+Whitespace-only passwords are rejected.
+
+
+Passwords exceeding bcrypt's 72-byte limit are rejected.
+
+
+Password is hashed using bcryptjs.
+
+
+Default role is user.
+
+
+Public registration cannot grant admin privileges.
+
+
+Successful registration returns 201 with user id, name, email and role.
+
+
+Password and JWT are not returned during registration.
+
+
+All 14 registration tests and 2 application tests are passing.
+
+
+Total backend tests: 16 passed.
+
+
+Both Red and Green steps have been committed.
+
+
+Tests use MongoMemoryServer. User.init() initializes indexes, and deleteMany() clears documents between tests without dropping unique indexes.
+
+
+Small Pending Refactor
+Replace deprecated Zod v4 email validation with:
+
+
+email: z.string().trim().toLowerCase().pipe(
+  z.email("Invalid email address")
+),
+Run all tests after the change.
+
+
+Next Feature – User Login
+Endpoint: POST /api/auth/login
+
+
+Proposed test cases:
+
+
+Valid email and password return 200.
+
+
+Successful login returns a JWT token.
+
+
+Response contains user id, name, email and role.
+
+
+Incorrect password returns 401.
+
+
+Unregistered email returns 401.
+
+
+Missing email returns 400.
+
+
+Missing password returns 400.
+
+
+Invalid email format returns 400.
+
+
+Whitespace-only password returns 400.
+
+
+Email normalization works during login.
+
+
+Password is not exposed in the response.
+
+
+JWT signature is valid and contains the correct user identity and role.
+
+
+Incorrect password and unregistered email return the same generic error message.
+
+
+JWT_SECRET and token expiration configuration still need to be finalized.
+
+
+Start by discussing the login test cases, then write the failing tests in the existing auth.test.ts file. Do not implement login before verifying the Red step.
+
+
+Upcoming Development Order
+Registration refactor.
+
+
+Login TDD.
+
+
+JWT authentication middleware.
+
+
+Role-based authorization.
+
+
+Event creation and retrieval.
+
+
+Event search and filtering.
+
+
+Event update and deletion.
+
+
+Ticket booking.
+
+
+Add seats.
+
+
+My Bookings.
+
+
+Booking cancellation.
+
+
+Frontend feature development.
+
+
+Integration, CI/CD and deployment.
+
+
+Documentation and submission.
+
+
+Keep responses simple and proceed one step at a time. Do not jump to upcoming features until the current step is completed.
+
+
+Current status: Registration complete, 16 backend tests passing. Next chat mein registration ka small refactor karke login ka Red step start karenge.
+
+
+Also, preserve this complete conversation for the assessment's prompts/ folder. The summary above is only for continuing development in a new chat, not a replacement for the original conversation history.
